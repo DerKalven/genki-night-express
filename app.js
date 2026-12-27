@@ -280,7 +280,10 @@ return '<div class="bt official"><a class="plain video" href="https://vimeo.com/
 const db=new Promise((resolve,reject)=>{const req=indexedDB.open('genki-audio'+(U===1?'':'-'+U),1);req.onupgradeneeded=()=>req.result.createObjectStore('files');req.onerror=()=>reject(req.error);req.onsuccess=()=>resolve(req.result)})
 async function fileOp(method,...args){const base=await db;return new Promise((resolve,reject)=>{let tx=base.transaction('files','readwrite'),req=tx.objectStore('files')[method](...args);tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error)})}
 let tracksEd={}
-async function readTracks(){const here={},ed={};for(const k of await fileOp('getAllKeys')){here[k]=true;if(k<extraTrack)ed[k]=await audioEdition(await fileOp('get',k))}tracksEd=ed;tracksHere=here}
+async function readTracks(){const here={},ed={};for(const k of await fileOp('getAllKeys')){const e=k<extraTrack?await audioEdition(await fileOp('get',k)):0
+// Drive has the third edition: do not let an old second-edition file hide it.
+if(e===2&&driveLink?.files[audioMap[U].t3[k]?.[0]])continue
+here[k]=true;if(k<extraTrack)ed[k]=e}tracksEd=ed;tracksHere=here}
 async function loadTracks(){try{await readTracks();if(screen==='listen'||screen==='books'||screen==='bonus')render()}catch{}}
 const trackInfo=i=>tracksHere[i]&&tracksEd[i]===0?['','','']:audioMap[U][tracksHere[i]&&tracksEd[i]===2?'t':'t3'][i]||['','','']
 const trackCode=i=>i>=extraTrack||i===bonusTrack?tracks[i][0]:trackInfo(i)[1]==='none'?'':trackInfo(i)[0]||tracks[i][0]
@@ -304,7 +307,7 @@ return '<details class=audioSetup '+(have?'':'open')+'><summary>GENKI recordings
 +'<p id=driveProgress role=status></p><details class=saveHere><summary>Save recordings on this device</summary><p>Choose the third-edition Textbook and Workbook zip files from Google Drive, or many MP3 files at once. The app puts every file in the right place in Units 1–10. The files stay on this device.</p><label class=line><span>Also add the extra practice recordings (about 141 MB more)</span><input type=checkbox id=audioExtras checked></label><label class="secondary file">'+ic('folder',18)+' Add all recordings<input type=file id=audioAll multiple accept=".zip,application/zip,audio/*,.mp3,.m4a"></label><p id=audioProgress role=status></p>'+btn('freeAudio','Delete saved recordings in all units','plain')+'</details></details>'}
 async function connectDrive(link,key){const say=t=>{const p=$('#driveProgress');if(p){p.textContent=t;const d=p.closest('details');if(d)d.open=true}}
 say('Reading your folder…')
-try{const n=await driveConnect(link,key);stopAudio();render();say(n+' recordings ready for Units 1–10.');toast('Connected to Google Drive')}catch(e){say(e instanceof DriveError?e.message:'Could not connect. Try again.')}}
+try{const n=await driveConnect(link,key);stopAudio();await readTracks();render();say(n+' recordings ready for Units 1–10.');toast('Connected to Google Drive')}catch(e){say(e instanceof DriveError?e.message:'Could not connect. Try again.')}}
 document.addEventListener('submit',e=>{if(e.target.id!=='driveForm')return;e.preventDefault();connectDrive($('#driveFolder').value,$('#driveKey').value)})
 async function addAllAudio(input){
 const out=$('#audioProgress'),extras=$('#audioExtras').checked,files=[...input.files];if(!files.length)return
@@ -411,7 +414,7 @@ case 'play':return play(n)
 case 'loop':player.loop=!player.loop;b.innerHTML=ic('repeat',17)+(player.loop?' Repeat on':' Repeat off');return
 case 'speed':speed=speed===1?.85:speed===.85?.7:1;player.playbackRate=speed;b.textContent=speed+'×';return
 case 'driveAgain':return connectDrive(driveLink.link,driveLink.key)
-case 'driveOff':if(!confirm('Disconnect Google Drive on this device? Your files in Drive stay.'))return;stopAudio();driveForget();break
+case 'driveOff':if(!confirm('Disconnect Google Drive on this device? Your files in Drive stay.'))return;stopAudio();driveForget();await readTracks();break
 case 'keepAudio':{b.disabled=true;b.textContent='Saving…';try{const f=await driveBlob(driveCode(n));await fileOp('put',f,n);stopAudio();await readTracks();toast('Saved for offline')}catch(x){toast(x instanceof DriveError?x.message:'Could not save. Check your device storage.')}break}
 case 'freeAudio':if(!confirm('Delete the GENKI recordings saved on this device, in all units? Your progress and your own recordings stay.'))return;stopAudio();{const n=await removeSavedGenki();toast(n?n+' recordings deleted':'No saved recordings')};track=0;await readTracks();break
 case 'oldAudio':if(!confirm('Delete the extra second-edition recordings in all units? Your progress stays.'))return;stopAudio();toast(await removeOldExtras()+' old recordings deleted');track=0;await readTracks();break
