@@ -189,7 +189,7 @@ function sceneView(s,book=null){
 function dialogueAudio(i,open=false){
  const audioIdx=tracks.findIndex(t=>t[0]==='K'+no(U-1)+'-0'+(i*2+1+Number(pausedVersion)))
  if(!tracksHere[audioIdx]&&trackInfo(audioIdx)[1]==='none')return audioNote(audioIdx)
- return '<details class="clip cassette" '+(open||tracksHere[audioIdx]||pausedVersion?'open':'')+'><summary>'+tapeIcon+' Listen · '+trackCode(audioIdx)+'</summary><div class=mode><button data-a="bkaudio:0" aria-pressed="'+!pausedVersion+'">Natural</button><button data-a="bkaudio:1" aria-pressed="'+pausedVersion+'">With pauses</button></div>'+media(audioIdx)+official()+'</details>'
+ return '<details class="clip cassette" '+(open||canPlay(audioIdx)||pausedVersion?'open':'')+'><summary>'+tapeIcon+' Listen · '+trackCode(audioIdx)+'</summary><div class=mode><button data-a="bkaudio:0" aria-pressed="'+!pausedVersion+'">Natural</button><button data-a="bkaudio:1" aria-pressed="'+pausedVersion+'">With pauses</button></div>'+media(audioIdx)+official()+'</details>'
 }
 function exerciseArt(g){
  const s=getScene(g)
@@ -223,7 +223,7 @@ document.body.classList.toggle('deckPage',screen==='terminal')
 main.innerHTML=screen==='terminal'?card():screen==='bonus'?bonusPage():screen==='exam'?examPage():screen==='extraReader'?'<div class="reader bookstudy">'+btn('notebook','Back to notebook','plain')+dialoguePanel({i:scenesU1.length},null,activities[0][1])+'</div>':screen==='notebook'?vocabularyPage():screen==='cards'?cardsPage():screen==='scene'?sceneView(scenesU1[sceneNo]):screen==='bookIndex'?bookIndex():screen==='books'?bookQuestion():screen==='home'?home():screen==='course'?lessons():screen==='listen'?listening():screen==='review'?reviewPage():screen==='words'?top('Vocabulary','Unit '+U+' · '+words.length+' words')+'<div class=sectionhead>'+btn('notebook','Vocabulary notebook','plain')+btn('start:1','Practice words')+'</div><div class="panel list">'+wordlist(words.map((_,i)=>i))+'</div>':screen==='result'?result():study()
 if(screen==='books'&&currentItem().draw)wirePad();if(activeMedia>=0&&$('#audioSlot'))$('#audioSlot').append(player);if(scroll)window.scrollTo(0,0)
 }
-function stopAudio(){document.body.append(player);player.controls=false;player.pause();player.loop=false;player.removeAttribute('src');player.load();if(audioLink)URL.revokeObjectURL(audioLink);audioLink='';activeMedia=-1}
+function stopAudio(){loadId++;document.body.append(player);player.controls=false;player.pause();player.loop=false;player.removeAttribute('src');player.load();if(audioLink)URL.revokeObjectURL(audioLink);audioLink='';activeMedia=-1}
 function go(v){rehearsal=null;stopAudio();screen=v;review=false;flip=false;render(true)}
 function resetItem(){extraHints=0;extraWrite=defaultWrite(units[idx]?.[pos]||{});selected=-1;tiles=[];answered=false;draft='';translated=false}
 function start(i,retry=false){
@@ -265,7 +265,7 @@ else if(item.listen)body='<h2>Listen for the details</h2><p>'+(U>1?'Use Dialogue
 else if(item.body)body='<div class=eyebrow>'+item.label+'</div><h2>'+item.title+'</h2><p>'+item.body+'</p><div class=example>'+jp(item.jp)+(translated?'<p>'+item.meaning+'</p>':'')+btn('translate',translated?'Hide translation':'Show translation','plain')+'</div><p>'+item.extra+'</p><div class=actions>'+next+'</div>'
 else{
 const spec=extraSpec(item),group=extraGroup(idx)
-body=(idx===3?'<div class=bt>'+official()+ (tracksHere[0]?'<div>'+btn('play:0','Play K'+no(U-1)+'-01','plain')+'<div id=audioSlot></div></div>':'')+'</div>':'')+'<div class=bt><h2>'+item.prompt+'</h2>'+(item.word!=null?bookmark(item.word):'')+'</div>'+(item.jp?'<div class=question>'+jp(item.jp)+'</div>':'')
+body=(idx===3?'<div class=bt>'+official()+ (canPlay(0)?'<div>'+btn('play:0','Play K'+no(U-1)+'-01','plain')+'<div id=audioSlot></div></div>':'')+'</div>':'')+'<div class=bt><h2>'+item.prompt+'</h2>'+(item.word!=null?bookmark(item.word):'')+'</div>'+(item.jp?'<div class=question>'+jp(item.jp)+'</div>':'')
 if(item.choices)body+='<div class=choices>'+item.choices.map((v,i)=>'<button data-a="pick:'+i+'" class="option '+(answered&&i===item.correct?'correct':selected===i?answered?'incorrect':'picked':'')+'" '+(answered?'disabled':'')+'><b>'+String.fromCharCode(65+i)+'</b>'+v+'</button>').join('')+'</div>'
 if(item.tiles)body+='<p>Tap the words in order. Tap a placed word to remove it.</p><div class=slots>'+tiles.map((v,i)=>btn('undo:'+i,item.tiles[v],'tile')).join('')+'</div><div class=tilebank>'+item.tiles.map((v,i)=>'<button class=tile data-a="tile:'+i+'" '+(tiles.includes(i)?'disabled':'')+'>'+v+'</button>').join('')+'</div>'
 if(item.type)body+='<input aria-label="Answer in hiragana" lang=ja id=entry autocomplete=off placeholder="ひらがな" value="'+esc(draft)+'" '+(answered?'disabled':'')+'><div class=tilebank>'+[...new Set([...item.correct,...'がくせいんにほんごかはの'])].sort().map(s=>btn('letter:'+s,s,'tile small')).join('')+btn('erase','⌫','tile small','Erase character')+'</div>'
@@ -284,30 +284,51 @@ async function readTracks(){const here={},ed={};for(const k of await fileOp('get
 async function loadTracks(){try{await readTracks();if(screen==='listen'||screen==='books'||screen==='bonus')render()}catch{}}
 const trackInfo=i=>tracksHere[i]&&tracksEd[i]===0?['','','']:audioMap[U][tracksHere[i]&&tracksEd[i]===2?'t':'t3'][i]||['','','']
 const trackCode=i=>i>=extraTrack||i===bonusTrack?tracks[i][0]:trackInfo(i)[1]==='none'?'':trackInfo(i)[0]||tracks[i][0]
+const driveCode=i=>{if(!driveLink||tracksHere[i]||i===bonusTrack||oldExtra(i))return '';const c=trackCode(i);return driveLink.files[c]?c:''}
+const canPlay=i=>!!tracksHere[i]||!!driveCode(i)
 const oldExtra=i=>i>=extraTrack&&i<extraTrack+audioMap[U].x.length
 function audioNote(i){const [file,kind,note]=trackInfo(i);if(!kind||(!note&&tracksEd[i]!==2))return ''
 return '<p class="audioNote '+kind+'">'+(kind==='none'?'<strong>No recording.</strong> ':kind==='similar'?'<strong>Similar conversation.</strong> ':kind==='close'?'<strong>Almost the same.</strong> ':'')+note+(tracksHere[i]&&tracksEd[i]===2?' <small>Second-edition file '+file+'. Add the third-edition files to replace it.</small>':'')+'</p>'}
 function media(i){
-return '<div class=media><div class=bt><strong>'+(trackCode(i)||'App scene')+'</strong>'+(tracksHere[i]?btn('remove:'+i,'Remove file','plain'): '<small>On this device</small>')+'</div><p>'+tracks[i][1]+'</p>'+audioNote(i)+(tracksHere[i]?'<div class=bt>'+btn('play:'+i,ic('play',14,true)+' Play track','secondary')+btn('speed',speed+'×','plain')+btn('loop',ic('repeat',17)+(player.loop?' Repeat on':' Repeat off'),'plain')+'</div>':'<label class="secondary file">'+ic('folder',18)+' Add audio file<input type=file data-track="'+i+'" accept="audio/*,.m4a,.mp3,.wav"></label>')+'<div id=audioSlot></div></div>'
+return '<div class=media><div class=bt><strong>'+(trackCode(i)||'App scene')+'</strong>'+(tracksHere[i]?btn('remove:'+i,'Remove file','plain'):driveCode(i)?'<small>From Google Drive</small>':'<small>Not added</small>')+'</div><p>'+tracks[i][1]+'</p>'+audioNote(i)+(canPlay(i)?'<div class=bt>'+btn('play:'+i,ic('play',14,true)+' Play track','secondary')+btn('speed',speed+'×','plain')+btn('loop',ic('repeat',17)+(player.loop?' Repeat on':' Repeat off'),'plain')+'</div>'+(driveCode(i)?btn('keepAudio:'+i,'Save for offline','plain'):''):'<label class="secondary file">'+ic('folder',18)+' Add audio file<input type=file data-track="'+i+'" accept="audio/*,.m4a,.mp3,.wav"></label>')+'<div id=audioSlot></div></div>'
 }
 function listening(){const empty=!audioCount()[0];return (empty?audioSetup():'')+'<div class=audioCover>'+fullArt(scenesU1[5])+'</div>'+top('Listen',U>=6?'Use the official video or add your recordings. The illustrated scenes adapt the lesson and may differ from the audio.':'Use the official video or pair these track codes with your own recordings.')+'<div class="panel inner listenbox">'+official()+media(track)+(empty?'':audioSetup())+'<div class=rows>'+tracks.slice(0,extraTrack).map(trackRow).join('')+'</div>'+moreAudio()+'</div>'}
 function moreAudio(){const rows=tracks.map((t,i)=>[t,i]).filter(([,i])=>i>=extraTrack&&(!oldExtra(i)||tracksHere[i])),old=rows.some(([,i])=>oldExtra(i))
 return '<details class=moreAudio '+(track>=extraTrack?'open':'')+'><summary>More recordings · '+rows.length+'</summary><p>Vocabulary, readings and practice from the book that do not have their own page in this app.</p><div class=rows>'+rows.map(([t,i])=>trackRow(t,i)).join('')+'</div>'+(old?'<p>Rows marked 2nd ed. are old files.</p>'+btn('oldAudio','Delete second-edition extras','plain'):'')+'</details>'}
-const trackRow=([,t],i)=>btn('track:'+i,ic('wave')+'<strong>'+trackCode(i)+'</strong><span>'+t+(oldExtra(i)||tracksEd[i]===2?' · 2nd ed.':'')+'</span>'+(tracksHere[i]?ic('check'):trackInfo(i)[1]==='none'?'<small>No recording</small>':ic('next',16)),'track '+(i===track?'current':''))
-const audioCount=()=>{const want=audioMap[U].t3.map((t,i)=>t[0]?i:-1).filter(i=>i>=0);return [want.filter(i=>tracksHere[i]&&tracksEd[i]!==2).length,want.length]}
-function audioSetup(){const [have,all]=audioCount();return '<details class=audioSetup '+(have?'':'open')+'><summary>GENKI recordings · '+have+' of '+all+' ready in Unit '+U+'</summary><p>Choose the third-edition Textbook and Workbook zip files from Google Drive, or many MP3 files at once. The app puts every file in the right place in Units 1–10. The files stay on this device.</p><label class=line><span>Also add the extra practice recordings (about 141 MB more)</span><input type=checkbox id=audioExtras checked></label><label class="secondary file">'+ic('folder',18)+' Add all recordings<input type=file id=audioAll multiple accept=".zip,application/zip,audio/*,.mp3,.m4a"></label><p id=audioProgress role=status></p></details>'}
+const trackRow=([,t],i)=>btn('track:'+i,ic('wave')+'<strong>'+trackCode(i)+'</strong><span>'+t+(oldExtra(i)||tracksEd[i]===2?' · 2nd ed.':'')+'</span>'+(tracksHere[i]?ic('check'):driveCode(i)?'<small>Drive</small>':trackInfo(i)[1]==='none'?'<small>No recording</small>':ic('next',16)),'track '+(i===track?'current':''))
+const audioCount=()=>{const want=audioMap[U].t3.map((t,i)=>t[0]?i:-1).filter(i=>i>=0);return [want.filter(i=>canPlay(i)&&tracksEd[i]!==2).length,want.length]}
+function audioSetup(){const [have,all]=audioCount()
+return '<details class=audioSetup '+(have?'':'open')+'><summary>GENKI recordings · '+have+' of '+all+' ready in Unit '+U+'</summary>'
++(driveLink?'<h3>Connected to Google Drive</h3><p>The app plays the recordings from your folder. It needs internet and does not fill this device.</p><div class=bt>'+btn('driveAgain','Read the folder again','secondary')+btn('driveOff','Disconnect','plain')+'</div>'
+:'<h3>Play from Google Drive</h3><p>The recordings stay in Drive and do not fill this device. You need internet to listen.</p><form id=driveForm class=driveForm><label>Drive folder link<input id=driveFolder type=url inputmode=url autocomplete=off placeholder="https://drive.google.com/drive/folders/…" required></label><label>Google key<input id=driveKey type=text autocomplete=off autocapitalize=off spellcheck=false placeholder="AIza…" required></label><button class=secondary type=submit>Connect to Drive</button></form>')
++'<p id=driveProgress role=status></p><details class=saveHere><summary>Save recordings on this device</summary><p>Choose the third-edition Textbook and Workbook zip files from Google Drive, or many MP3 files at once. The app puts every file in the right place in Units 1–10. The files stay on this device.</p><label class=line><span>Also add the extra practice recordings (about 141 MB more)</span><input type=checkbox id=audioExtras checked></label><label class="secondary file">'+ic('folder',18)+' Add all recordings<input type=file id=audioAll multiple accept=".zip,application/zip,audio/*,.mp3,.m4a"></label><p id=audioProgress role=status></p>'+btn('freeAudio','Delete saved recordings in all units','plain')+'</details></details>'}
+async function connectDrive(link,key){const say=t=>{const p=$('#driveProgress');if(p){p.textContent=t;const d=p.closest('details');if(d)d.open=true}}
+say('Reading your folder…')
+try{const n=await driveConnect(link,key);stopAudio();render();say(n+' recordings ready for Units 1–10.');toast('Connected to Google Drive')}catch(e){say(e instanceof DriveError?e.message:'Could not connect. Try again.')}}
+document.addEventListener('submit',e=>{if(e.target.id!=='driveForm')return;e.preventDefault();connectDrive($('#driveFolder').value,$('#driveKey').value)})
 async function addAllAudio(input){
 const out=$('#audioProgress'),extras=$('#audioExtras').checked,files=[...input.files];if(!files.length)return
 stopAudio();out.textContent='Reading the files…'
 try{const r=await importAudio(files,extras,(n,all)=>{const p=$('#audioProgress');if(p)p.textContent='Saving '+n+' of '+all+'. Keep this page open.'})
 await readTracks();render()
 const p=$('#audioProgress'),text=(r.saved?r.saved+' recordings saved for Units 1–10.':r.kept?'No new recordings.':'No GENKI recordings found in these files.')+(r.full?' Your device is full. Free some space and add the files again.':'')+(r.kept?' '+'Recordings already in the app stayed the same ('+r.kept+').':'')+(r.replaced?' '+r.replaced+' second-edition recordings were replaced.':'')+(r.later?' '+r.later+' files belong to Lessons 11 and 12, which are not in this app.':'')
-if(p){p.closest('details').open=true;p.textContent=text}toast(r.saved?r.saved+' recordings saved':'No recordings saved')
+if(p){for(let d=p.closest('details');d;d=d.parentElement.closest('details'))d.open=true;p.textContent=text}toast(r.saved?r.saved+' recordings saved':'No recordings saved')
 }catch(e){const p=$('#audioProgress');if(p)p.textContent=e?.message==='zip'?'This zip is not complete. Download it again.':'Could not save the files. '+(e?.name||'Try again')+'.'}
 }
+// A short silent sound. Playing it inside the tap lets iPhone start the real track after it loads.
+const silence='data:audio/wav;base64,UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=='
+let loadId=0
 async function play(i){
-try{if(i!==activeMedia){stopAudio();let f=await fileOp('get',i);audioLink=URL.createObjectURL(f);player.src=audioLink;activeMedia=i}
-let slot=$('#audioSlot');if(slot){player.controls=true;slot.append(player)}player.playbackRate=speed;await player.play()}catch{toast('Unable to play. Try an MP3 or M4A recording.')}
+const cloud=driveCode(i),code=cloud,b=$('[data-a="play:'+i+'"]'),label=b?.innerHTML
+let id=loadId
+try{if(i!==activeMedia){stopAudio();id=loadId;let f
+if(cloud&&!driveCache.has(code)){player.src=silence;player.play().catch(()=>{});if(b){b.textContent='Loading…';b.disabled=true}}
+f=cloud?await driveBlob(code):await fileOp('get',i)
+if(id!==loadId)return
+audioLink=URL.createObjectURL(f);player.src=audioLink;activeMedia=i}
+let slot=$('#audioSlot');if(slot){player.controls=true;slot.append(player)}player.playbackRate=speed;await player.play()
+}catch(e){if(id===loadId)toast(e instanceof DriveError?e.message:e?.name==='NotAllowedError'?'Ready. Tap Play again.':e?.name==='AbortError'?'Tap Play again.':'Unable to play. Try an MP3 or M4A recording.')}
+finally{if(b?.isConnected&&label){b.innerHTML=label;b.disabled=false}}
 }
 function modal(title,content){sheet.innerHTML='<div class=bt><h2>'+title+'</h2>'+btn('close',ic('close'),'bare','Close')+'</div>'+content;if(!sheet.open)sheet.showModal()}
 function settings(){modal('Study settings','<p class=editionTag>GENKI Mobile 2.2</p>'+['furigana','large'].map((k,i)=>'<label class=line><strong>'+['Show furigana','Larger Japanese text'][i]+'</strong><input data-pref="'+k+'" type=checkbox '+(state[k]?'checked':'')+'></label>').join('')+'<h3>Offline study</h3><p>'+(offline?'Lesson files saved for offline study. External videos still need internet.':'Open this unit online to cache the lesson. External videos need internet.')+'</p><h3>Progress backup</h3><p>This backup covers Unit '+U+' in this browser. Save a backup to Files or Google Drive to transfer it. Audio files stay on this device.</p><div class=actions>'+btn('export','Export','secondary')+'<label class="secondary file">Import<input type=file id=import accept=".json,application/json"></label></div>')}
@@ -389,6 +410,10 @@ case 'track':stopAudio();track=n;render();$('.listenbox .media')?.scrollIntoView
 case 'play':return play(n)
 case 'loop':player.loop=!player.loop;b.innerHTML=ic('repeat',17)+(player.loop?' Repeat on':' Repeat off');return
 case 'speed':speed=speed===1?.85:speed===.85?.7:1;player.playbackRate=speed;b.textContent=speed+'×';return
+case 'driveAgain':return connectDrive(driveLink.link,driveLink.key)
+case 'driveOff':if(!confirm('Disconnect Google Drive on this device? Your files in Drive stay.'))return;stopAudio();driveForget();break
+case 'keepAudio':{b.disabled=true;b.textContent='Saving…';try{const f=await driveBlob(driveCode(n));await fileOp('put',f,n);stopAudio();await readTracks();toast('Saved for offline')}catch(x){toast(x instanceof DriveError?x.message:'Could not save. Check your device storage.')}break}
+case 'freeAudio':if(!confirm('Delete the GENKI recordings saved on this device, in all units? Your progress and your own recordings stay.'))return;stopAudio();{const n=await removeSavedGenki();toast(n?n+' recordings deleted':'No saved recordings')};track=0;await readTracks();break
 case 'oldAudio':if(!confirm('Delete the extra second-edition recordings in all units? Your progress stays.'))return;stopAudio();toast(await removeOldExtras()+' old recordings deleted');track=0;await readTracks();break
 case 'remove':if(!confirm('Remove this local audio copy?'))return;stopAudio();await fileOp('delete',n);delete tracksHere[n];delete tracksEd[n];break
 }
@@ -506,7 +531,7 @@ function bookQuestion(){
  if(g.chart)h+='<details class=profileref '+(U>1||g.id==='w2'||g.id==='tread'?'open':'')+'><summary>'+(U>1?'Reading & clues':g.id==='tread'?'Read the profiles':g.chart===chart1?'Character chart':'Reference chart')+'</summary>'+g.chart.split('|').map(line=>'<div>'+line+'</div>').join('')+'</details>'
  if(g.code){const ti=tracks.findIndex(t=>t[0]===g.code)
  if(!tracksHere[ti]&&trackInfo(ti)[1]==='none')h+=audioNote(ti)
- else  h+='<details class="clip" '+(x.audio?'open':'')+'><summary>'+ic('head',17)+' '+trackCode(ti)+(tracksHere[ti]?' · Play recording':' · Add your recording')+'</summary>'+media(ti)+'</details>'}
+ else  h+='<details class="clip" '+(x.audio?'open':'')+'><summary>'+ic('head',17)+' '+trackCode(ti)+(canPlay(ti)?' · Play recording':' · Add your recording')+'</summary>'+media(ti)+'</details>'}
  if(x.audio)h+='<p class=annotation>Use the recording here or in OTO Navi. Check your response with your answer key.</p>'+btn('later','Save this set for later '+ic('next',16),'plain')
  const cue=U===1&&g.id==='w1'&&stepNo<3?['How old is Takeshi?','What nationality is Takeshi?','What year is Takeshi in?'][stepNo]:x.prompt
  h+='<div class="bookprompt '+(x.draw?'drawprompt':'')+'" lang=ja>'+esc(cue)+'</div>'

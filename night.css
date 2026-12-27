@@ -226,3 +226,6 @@ body .eg [lang=ja]:has(ruby){line-height:1.92}
 .audioSetup summary,.moreAudio summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700}
 .audioSetup .line{gap:12px}.audioSetup input[type=checkbox]{width:24px;height:24px;flex:none}
 .track small{white-space:nowrap;opacity:.8}
+.audioSetup h3{margin:8px 0 4px}.driveForm{display:grid;gap:12px;margin:12px 0}.driveForm label{display:grid;gap:4px}
+.driveForm input{min-height:48px;width:100%;min-width:0;box-sizing:border-box;padding:8px 12px;font-size:16px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.saveHere{border-top:1px solid var(--line);margin-top:12px}
