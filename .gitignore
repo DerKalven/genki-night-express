@@ -1,3 +1,6 @@
 *.mp3
 *.m4a
 *.zip
+
+# User-provided, private study sources
+private-source/

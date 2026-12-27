@@ -22,11 +22,13 @@ grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
 function ic(k,n=20,fill=false){return k==='kana'?'<b lang=ja>あ</b>':'<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="'+(fill?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'}
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const U=typeof activeUnit==='undefined'?1:activeUnit
+const canonical=U<=5, deckOrder=canonical?sourceDeck:words.map((_,i)=>i), deckCount=deckOrder.length
+const srcMeta=i=>sourceCardMeta.get(i)
 const unitKey='genki'+U+'.v1',unitTitle=course[U-1]
 document.title='GENKI I · Unit '+U+' · '+unitTitle
 const dialogueCount=U>=4?3:2
 const unitTabs=()=>'<div class=unitTabs aria-label="Choose a unit">'+course.slice(0,10).map((n,i)=>'<a href="?unit='+(i+1)+'" aria-label="Unit '+(i+1)+' · '+n+'" '+(i===U-1?'aria-current="page"':'')+'><b data-unit="'+no(i)+'">UNIT '+no(i)+'</b><span>'+n+'</span></a>').join('')+'</div>'
-const initial=()=>({unit:U,version:1,srs:{},saved:[],done:[],at:[0,0,0,0,0,0],active:0,errors:[],attempts:0,right:0,furigana:true,large:false,deck:0,pending:{}})
+const initial=()=>({unit:U,version:1,srs:{},saved:[],done:[],at:[0,0,0,0,0,0],active:0,errors:[],attempts:0,right:0,furigana:true,large:false,deck:deckOrder[0],pending:{}})
 let state=initial(),disk=true
 try{Object.assign(state,JSON.parse(localStorage.getItem(unitKey)||'{}'))}catch{disk=false}
 let pausedVersion=false,extraWrite=false
@@ -57,7 +59,7 @@ const bind=(name,value)=>name+':'+value
 const jp=t=>'<span lang="ja">'+esc(t).replace(/\{([^|]+)\|([^}]+)\}/g,(_,a,b)=>state.furigana?'<ruby>'+a+'<rt>'+b+'</rt></ruby>':a)+'</span>'
 function unitLabel(){return 'UNIT<b>'+no(U-1)+'</b>'}
 function nav(){
-const active=['scene','bonus','extraReader'].includes(screen)||screen==='books'&&wholeDialogue(pageSet)?'dialogue':['notebook','cards','terminal','words'].includes(screen)?'terminal':screen==='home'?'home':'bookIndex'
+const active=screen==='sourceIndex'||screen==='sourceSheet'?'bookIndex':['scene','bonus','extraReader'].includes(screen)||screen==='books'&&wholeDialogue(pageSet)?'dialogue':['notebook','cards','terminal','words'].includes(screen)?'terminal':screen==='home'?'home':'bookIndex'
 $('nav').innerHTML=[['home','grid','Unit'],['dialogue','chat','Dialogue'],['terminal','cards','Flashcards'],['bookIndex','checklist','Practice']].map(([a,i,t])=>btn(a,ic(i,20)+t,a===active?'active':'')).join('')
 $('.unitBadge').innerHTML=unitLabel()
 $('#settings').innerHTML=ic('settings',22);document.body.classList.toggle('large',state.large)
@@ -65,14 +67,17 @@ $('#settings').innerHTML=ic('settings',22);document.body.classList.toggle('large
 function bookmark(i){const saved=state.saved.includes(i);return btn('save:'+i,ic('bookmark',22,saved),'bare '+(saved?'red':''),saved?'Remove saved word':'Save word')}
 let cardLines=new Set(),startTouch=null,skipTap=false
 function card(){
- const i=state.deck,[word,k,m,j,e]=words[i], examples=[[j,e],...nightExamples[U-1][i]]
+ const i=deckOrder.includes(state.deck)?state.deck:deckOrder[0], [head,baseKana,baseMeaning,j,e]=words[i], v=srcMeta(i)
+ const word=v?(U<=2?(state.sourceKanji&&v.kanji?v.kanji:v.kana):(v.kanji||v.kana)):head
+ const k=v?v.kana:baseKana,m=v?v.meaning:baseMeaning
+ const examples=[[j,e],...(nightExamples[U-1][i]||[])].filter(([a,b])=>a&&b)
  const reading=state.deckKana!==false,furigana=state.deckRuby===true
  const image=({'図書館':'terminal','本':'study','新聞':'terminal','時計':'watch','財布':'wallet','傘':'umbrella','猫':'kitten','テニス':'tennis','映画':'cinema','海':'beach5','電話番号':'phone','旅行':'peak5','電話':'phone4','カフェ':'breakfast','写真':'side5','サーフィン':'surf5','お土産':'gift5','部屋':'hotel5','レストラン':'noodles'})[word]||scenesU1[i%scenesU1.length].art
  const context=examples.map(([s,t],n)=>'<button data-a="cardline:'+n+'" class="eg" aria-expanded="'+cardLines.has(n)+'"><b>'+no(n)+'</b><span><span lang="ja">'+(furigana?rubyText(s,esc):esc(s))+'</span><small>'+ (cardLines.has(n)?esc(t):ic('next',13)+' Show translation')+'</small></span></button>').join('')
- return '<div class="terminal"><div class="decktop">'+btn('home',ic('prev',18)+' UNIT '+no(U-1),'plain')+'<span>FLASHCARDS</span>'+btn('words',no(i)+' / '+words.length,'plain','Browse all words')+bookmark(i)+'</div>'+
+ return '<div class="terminal"><div class="decktop">'+btn('home',ic('prev',18)+' UNIT '+no(U-1),'plain')+'<span>'+(v?'GENKI VOCABULARY':'FLASHCARDS')+'</span>'+btn('words',String(deckOrder.indexOf(i)+1)+' / '+deckCount,'plain','Browse all words')+bookmark(i)+'</div>'+
  '<div class="deckbody"><button class="display" data-a="flip" aria-label="'+(flip?'Hide answer':'Reveal answer')+'"><span class="cam"><img alt="" src="art/'+image+'.webp"><b>● CAM '+no(U-1)+'</b></span><span class="glass"><span class=phonetic lang="ja">'+(k!==word&&reading?esc(k):'')+'</span><strong style="--len:'+Math.max(4,Array.from(word).length)+'" lang="ja">'+esc(word)+'</strong><span class=definition>'+(flip?esc(m):'Tap to reveal')+'</span></span></button>'+
- '<div class=terminalText><div class=decklabel><strong>In context</strong><button data-a="cardkana" aria-pressed="'+reading+'">Word <i></i></button><button data-a="cardruby" aria-pressed="'+furigana+'">Furigana <i></i></button></div>'+
- '<div class=examples>'+(flip?context:'<div class=hiddenCard>'+ic('cards',28)+'<p>What does this word mean?</p><small>Flip the card for three examples.</small></div>')+'</div></div></div>'+
+ '<div class=terminalText><div class=decklabel><strong>'+(v?esc(v.category)+(v.additional?' · Additional':''):'In context')+'</strong><button data-a="cardkana" aria-pressed="'+reading+'">Word <i></i></button><button data-a="cardruby" aria-pressed="'+furigana+'">Furigana <i></i></button>'+((v&&U<=2&&v.kanji)?'<button data-a="sourceKanji" aria-pressed="'+!!state.sourceKanji+'">Kanji <i></i></button>':'')+'</div>'+
+ '<div class=examples>'+(flip?(context||'<div class=hiddenCard><p>Vocabulary meaning from the textbook.</p></div>'):'<div class=hiddenCard>'+ic('cards',28)+'<p>What does this word mean?</p><small>Flip the card to reveal the textbook meaning.</small></div>')+'</div></div></div>'+
  '<div class=deckbar>'+btn('prev',ic('prev',22),'deckStep','Previous word')+btn('flip',flip?'Flip card':'Reveal','deckFlip')+btn('next',ic('next',22),'deckStep','Next word')+'</div><div class=decklinks>'+btn('words','All words','plain')+btn('notebook','Notebook · '+deckHeads().length,'plain')+btn('srstart','Review · '+dueHeads().length,'plain')+'</div></div>'
 }
 function refreshDeck(reset=false){
@@ -83,7 +88,7 @@ function refreshDeck(reset=false){
  if(focus&&/^(flip|next|prev|cardkana|cardruby|cardline:\d|save:\d+)$/.test(focus))main.querySelector?.('[data-a="'+focus+'"]')?.focus({preventScroll:true})
 }
 function changeCard(step){
- state.deck=(state.deck+step+words.length)%words.length
+ state.deck=deckOrder[(Math.max(0,deckOrder.indexOf(state.deck))+step+deckCount)%deckCount]
  flip=false;cardLines.clear();save();refreshDeck(true)
 }
 document.addEventListener('touchstart',e=>{
@@ -129,20 +134,20 @@ function home(){
  const sceneArt=here.i===0&&U===2?'night-market':here.art
  const title=['新しい友達','買い物','デートの約束','初めてのデート','沖縄旅行','ロバートの一日','家族の写真','バーベキュー','歌舞伎','冬休みの予定'][U-1]
  const cover='<div class=nightCover><div class=nightFrame><img fetchpriority=high src="art/'+sceneArt+'.webp" alt="'+(sceneArt==='night-market'?'Mary examines a yellow cassette player at a rainy night market.':esc(here.alt))+'"><span lang="ja">'+title+'</span><h1 style="--size:'+([13.4,20,11.7,11.9,10.25,8.6,12.4,18,20,8.3][U-1])+'cqw">'+unitTitle+'</h1></div>'+
- btn(pending?'set:'+pending.id:'scene:'+here.i,'<b>'+no(here.i)+'</b><span><strong>'+esc(here.title)+'</strong><small>'+esc(here.topic)+'</small></span><i>'+ic('arrow',29)+'</i>','expressStart',label+' · '+here.title)+'</div>'
+ btn(canonical?'originalStart':pending?'set:'+pending.id:'scene:'+here.i,'<b>'+no(here.i)+'</b><span><strong>'+esc(canonical?'Study GENKI':here.title)+'</strong><small>'+esc(canonical?'Original content · Third edition':here.topic)+'</small></span><i>'+ic('arrow',29)+'</i>','expressStart',label+' · '+here.title)+'</div>'
  const ordered=scenesU1.slice(here.i+1).concat(scenesU1.slice(0,here.i))
  const scenes=ordered.map(s=>{
  const [x,y]=nums(s.groups)
  return btn('scene:'+s.i,'<span class=shot>'+art(s)+'<b>'+no(s.i)+'</b>'+(x===y?'<i>'+ic('check',18)+'</i>':'')+'</span><strong>'+esc(s.title)+'</strong>','sceneTile')})
  const episodes='<div class="reel"><h2>'+(here.i===scenesU1.length-1?'Revisit':'Up next')+'</h2><div class="stills">'+scenes.slice(0,2).join('')+'</div><details class=moreScenes><summary>All scenes · '+scenesU1.length+'</summary><div class=stills>'+scenesU1.map(s=>s===here?btn('scene:'+s.i,'<span class=shot>'+art(s)+'<b>'+no(s.i)+'</b></span><strong>'+esc(s.title)+'</strong>','sceneTile'):scenes[ordered.indexOf(s)]).join('')+'</div></details></div>'
- const shelf='<div class=nightShelf><div class="meter bt"><span>Unit '+U+' progress</span><div class=bar><i style="width:'+100*d/n+'%"></i></div><b>'+Math.floor(d*100/n)+'%</b></div>'+
- '<div class=sides>'+[0,1].map(b=>{let [x,y]=statsFor(b);return btn('booktab:'+b,'<b>'+(b?'B':'A')+'</b><span><strong>'+sources[b].name+'</strong><small>'+x+' / '+y+'</small></span>'+ic('next',15),'side')}).join('')+'</div></div>'
- return '<div class=express>'+cover+'<div class=rail>'+episodes+shelf+unitTabs()+'</div></div>'+(deckHeads().length?revisionStrip():'')+extensionHome()+'<div class="columns extras"><section><div class="bt issue"><h2>Extra practice</h2>'+stripes+'</div>'+activityList()+'</section><aside><div class="bt issue"><h2>Vocabulary</h2>'+btn('words','All words','plain')+'</div>'+btn('terminal',ic('cards')+'<span>Flashcards</span><b>'+words.length+'</b>'+ic('next',17),'linkrow')+btn('notebook',ic('book')+'<span>Vocabulary notebook</span><b>'+deckHeads().length+'</b>','linkrow')+btn('review',ic('repeat')+'<span>Mistake notebook</span><b>'+outstanding()+'</b>'+ic('next',17),'linkrow')+'</aside></div>'
+ const shelf=(canonical?sourceHomeLinks():'')+'<div class=nightShelf><div class="meter bt"><span>'+(canonical?'Adapted practice progress':'Unit '+U+' progress')+'</span><div class=bar><i style="width:'+100*d/n+'%"></i></div><b>'+Math.floor(d*100/n)+'%</b></div>'+
+ '<div class=sides>'+[0,1].map(b=>{let [x,y]=statsFor(b);return btn(canonical?'sourceTab:'+(b?'work':'text'):'booktab:'+b,'<b>'+(b?'B':'A')+'</b><span><strong>'+sources[b].name+'</strong><small>'+x+' / '+y+'</small></span>'+ic('next',15),'side')}).join('')+'</div></div>'
+ return '<div class=express>'+cover+'<div class=rail>'+(canonical?shelf+episodes:episodes+shelf)+unitTabs()+'</div></div>'+(deckHeads().length?revisionStrip():'')+extensionHome()+'<div class="columns extras"><section><div class="bt issue"><h2>Extra practice</h2>'+stripes+'</div>'+activityList()+'</section><aside><div class="bt issue"><h2>Vocabulary</h2>'+btn('words','All words','plain')+'</div>'+btn('terminal',ic('cards')+'<span>Flashcards</span><b>'+deckCount+'</b>'+ic('next',17),'linkrow')+btn('notebook',ic('book')+'<span>Vocabulary notebook</span><b>'+deckHeads().length+'</b>','linkrow')+btn('review',ic('repeat')+'<span>Mistake notebook</span><b>'+outstanding()+'</b>'+ic('next',17),'linkrow')+'</aside></div>'
 }
 
 function bookIndex(){
  const b=bookData().tab
- return '<div class=bookIndex><div class="bt issue">'+btn('home',ic('prev',16)+' Story scenes','plain')+(b<2?btn('studybook','Resume '+sources[b].name.toLowerCase(),'secondary'):btn('resume','Resume practice','secondary'))+'</div>'+bookTabs()+(b===2?activityList():bookRows(b))+'</div>'
+ return '<div class=bookIndex><div class="bt issue">'+btn(canonical?'originalStart':'home',ic('prev',16)+(canonical?' Original GENKI':' Story scenes'),'plain')+(b<2?btn('studybook','Resume '+sources[b].name.toLowerCase(),'secondary'):btn('resume','Resume practice','secondary'))+'</div>'+bookTabs()+(b===2?activityList():bookRows(b))+'</div>'
 }
 function openScene(n){
  const s=scenesU1[n];if(!s)return
@@ -212,7 +217,7 @@ function profileCard(){
 
 function top(title,sub=''){return '<div class=pagehead><h1>'+title+'</h1>'+(sub?'<p>'+sub+'</p>':'')+'</div>'}
 function lessons(){return courseBooks()}
-function wordlist(ids){return ids.map(i=>'<div class="line word">'+btn('jumpCard:'+i,'<strong lang=ja>'+words[i][0]+'</strong>','wordLink')+'<span lang=ja>'+words[i][1]+'</span><span>'+words[i][2]+'</span>'+bookmark(i)+'</div>').join('')}
+function wordlist(ids){let cat='';return ids.map(i=>{const v=srcMeta(i),name=v?(U<=2?v.kana:v.kanji||v.kana):words[i][0],k=v?.kana||words[i][1],m=v?.meaning||words[i][2],category=v?(v.additional?'Additional · ':'')+v.category:'';const title=category&&category!==cat?'<h3 class="sourceVocabGroup">'+esc(category)+'</h3>':'';cat=category;return title+'<div class="line word">'+btn('jumpCard:'+i,'<strong lang=ja>'+esc(name)+'</strong>','wordLink')+'<span lang=ja>'+esc(k===name?'':k)+'</span><span>'+esc(m)+'</span>'+bookmark(i)+'</div>'}).join('')}
 function reviewPage(){
 return revisionStrip()+otherDue()+overviewLink()+bookReview()
 }
@@ -220,7 +225,8 @@ function render(scroll=false){
 nav()
 document.body.classList.toggle('coverPage',screen==='home')
 document.body.classList.toggle('deckPage',screen==='terminal')
-main.innerHTML=screen==='terminal'?card():screen==='bonus'?bonusPage():screen==='exam'?examPage():screen==='extraReader'?'<div class="reader bookstudy">'+btn('notebook','Back to notebook','plain')+dialoguePanel({i:scenesU1.length},null,activities[0][1])+'</div>':screen==='notebook'?vocabularyPage():screen==='cards'?cardsPage():screen==='scene'?sceneView(scenesU1[sceneNo]):screen==='bookIndex'?bookIndex():screen==='books'?bookQuestion():screen==='home'?home():screen==='course'?lessons():screen==='listen'?listening():screen==='review'?reviewPage():screen==='words'?top('Vocabulary','Unit '+U+' · '+words.length+' words')+'<div class=sectionhead>'+btn('notebook','Vocabulary notebook','plain')+btn('start:1','Practice words')+'</div><div class="panel list">'+wordlist(words.map((_,i)=>i))+'</div>':screen==='result'?result():study()
+main.innerHTML=screen==='sourceIndex'?sourceIndex():screen==='sourceSheet'?sourceSheet():screen==='terminal'?card():screen==='bonus'?bonusPage():screen==='exam'?examPage():screen==='extraReader'?'<div class="reader bookstudy">'+btn('notebook','Back to notebook','plain')+dialoguePanel({i:scenesU1.length},null,activities[0][1])+'</div>':screen==='notebook'?vocabularyPage():screen==='cards'?cardsPage():screen==='scene'?sceneView(scenesU1[sceneNo]):screen==='bookIndex'?bookIndex():screen==='books'?bookQuestion():screen==='home'?home():screen==='course'?lessons():screen==='listen'?listening():screen==='review'?reviewPage():screen==='words'?top('Vocabulary','Unit '+U+' · '+deckCount+' words')+'<div class=sectionhead>'+btn('notebook','Vocabulary notebook','plain')+btn(canonical?'terminal':'start:1',canonical?'Study flashcards':'Practice words')+'</div><div class="panel list">'+wordlist(deckOrder)+'</div>':screen==='result'?result():study()
+if(screen==='sourceSheet')initNativePads()
 if(screen==='books'&&currentItem().draw)wirePad();if(activeMedia>=0&&$('#audioSlot'))$('#audioSlot').append(player);if(scroll)window.scrollTo(0,0)
 }
 function stopAudio(){loadId++;document.body.append(player);player.controls=false;player.pause();player.loop=false;player.removeAttribute('src');player.load();if(audioLink)URL.revokeObjectURL(audioLink);audioLink='';activeMedia=-1}
@@ -284,21 +290,22 @@ async function readTracks(){const here={},ed={};for(const k of await fileOp('get
 // Drive has the third edition: do not let an old second-edition file hide it.
 if(e===2&&driveLink?.files[audioMap[U].t3[k]?.[0]])continue
 here[k]=true;if(k<extraTrack)ed[k]=e}tracksEd=ed;tracksHere=here}
-async function loadTracks(){try{await readTracks();if(screen==='listen'||screen==='books'||screen==='bonus')render()}catch{}}
+async function loadTracks(){try{await readTracks();if(screen==='listen'||screen==='books'||screen==='bonus'||screen==='sourceSheet')render()}catch{}}
 const trackInfo=i=>tracksHere[i]&&tracksEd[i]===0?['','','']:audioMap[U][tracksHere[i]&&tracksEd[i]===2?'t':'t3'][i]||['','','']
 const trackCode=i=>i>=extraTrack||i===bonusTrack?tracks[i][0]:trackInfo(i)[1]==='none'?'':trackInfo(i)[0]||tracks[i][0]
 const driveCode=i=>{if(!driveLink||tracksHere[i]||i===bonusTrack||oldExtra(i))return '';const c=trackCode(i);return driveLink.files[c]?c:''}
-const canPlay=i=>!!tracksHere[i]||!!driveCode(i)
+const bundledCode=i=>{if(U!==5||tracksHere[i]||i===bonusTrack||oldExtra(i))return '';const c=trackCode(i);return /^(K05-(0[1-9]|1[0-6])|W05-[ABC]|Y05-[12])$/.test(c)?'./audio/u05/'+c.replace('-','_')+'.mp3':''}
+const canPlay=i=>!!tracksHere[i]||!!bundledCode(i)||!!driveCode(i)
 const oldExtra=i=>i>=extraTrack&&i<extraTrack+audioMap[U].x.length
 function audioNote(i){const [file,kind,note]=trackInfo(i);if(!kind||(!note&&tracksEd[i]!==2))return ''
 return '<p class="audioNote '+kind+'">'+(kind==='none'?'<strong>No recording.</strong> ':kind==='similar'?'<strong>Similar conversation.</strong> ':kind==='close'?'<strong>Almost the same.</strong> ':'')+note+(tracksHere[i]&&tracksEd[i]===2?' <small>Second-edition file '+file+'. Add the third-edition files to replace it.</small>':'')+'</p>'}
 function media(i){
-return '<div class=media><div class=bt><strong>'+(trackCode(i)||'App scene')+'</strong>'+(tracksHere[i]?btn('remove:'+i,'Remove file','plain'):driveCode(i)?'<small>From Google Drive</small>':'<small>Not added</small>')+'</div><p>'+tracks[i][1]+'</p>'+audioNote(i)+(canPlay(i)?'<div class=bt>'+btn('play:'+i,ic('play',14,true)+' Play track','secondary')+btn('speed',speed+'×','plain')+btn('loop',ic('repeat',17)+(player.loop?' Repeat on':' Repeat off'),'plain')+'</div>'+(driveCode(i)?btn('keepAudio:'+i,'Save for offline','plain'):''):'<label class="secondary file">'+ic('folder',18)+' Add audio file<input type=file data-track="'+i+'" accept="audio/*,.m4a,.mp3,.wav"></label>')+'<div id=audioSlot></div></div>'
+return '<div class=media><div class=bt><strong>'+(trackCode(i)||'App scene')+'</strong>'+(tracksHere[i]?btn('remove:'+i,'Remove file','plain'):bundledCode(i)?'<small>Included on device</small>':driveCode(i)?'<small>From Google Drive</small>':'<small>Not added</small>')+'</div><p>'+tracks[i][1]+'</p>'+audioNote(i)+(canPlay(i)?'<div class=bt>'+btn('play:'+i,ic('play',14,true)+' Play track','secondary')+btn('speed',speed+'×','plain')+btn('loop',ic('repeat',17)+(player.loop?' Repeat on':' Repeat off'),'plain')+'</div>'+(driveCode(i)?btn('keepAudio:'+i,'Save for offline','plain'):''):'<label class="secondary file">'+ic('folder',18)+' Add audio file<input type=file data-track="'+i+'" accept="audio/*,.m4a,.mp3,.wav"></label>')+'<div id=audioSlot></div></div>'
 }
 function listening(){const empty=!audioCount()[0];return (empty?audioSetup():'')+'<div class=audioCover>'+fullArt(scenesU1[5])+'</div>'+top('Listen',U>=6?'Use the official video or add your recordings. The illustrated scenes adapt the lesson and may differ from the audio.':'Use the official video or pair these track codes with your own recordings.')+'<div class="panel inner listenbox">'+official()+media(track)+(empty?'':audioSetup())+'<div class=rows>'+tracks.slice(0,extraTrack).map(trackRow).join('')+'</div>'+moreAudio()+'</div>'}
 function moreAudio(){const rows=tracks.map((t,i)=>[t,i]).filter(([,i])=>i>=extraTrack&&(!oldExtra(i)||tracksHere[i])),old=rows.some(([,i])=>oldExtra(i))
 return '<details class=moreAudio '+(track>=extraTrack?'open':'')+'><summary>More recordings · '+rows.length+'</summary><p>Vocabulary, readings and practice from the book that do not have their own page in this app.</p><div class=rows>'+rows.map(([t,i])=>trackRow(t,i)).join('')+'</div>'+(old?'<p>Rows marked 2nd ed. are old files.</p>'+btn('oldAudio','Delete second-edition extras','plain'):'')+'</details>'}
-const trackRow=([,t],i)=>btn('track:'+i,ic('wave')+'<strong>'+trackCode(i)+'</strong><span>'+t+(oldExtra(i)||tracksEd[i]===2?' · 2nd ed.':'')+'</span>'+(tracksHere[i]?ic('check'):driveCode(i)?'<small>Drive</small>':trackInfo(i)[1]==='none'?'<small>No recording</small>':ic('next',16)),'track '+(i===track?'current':''))
+const trackRow=([,t],i)=>btn('track:'+i,ic('wave')+'<strong>'+trackCode(i)+'</strong><span>'+t+(oldExtra(i)||tracksEd[i]===2?' · 2nd ed.':'')+'</span>'+(tracksHere[i]?ic('check'):bundledCode(i)?'<small>Included</small>':driveCode(i)?'<small>Drive</small>':trackInfo(i)[1]==='none'?'<small>No recording</small>':ic('next',16)),'track '+(i===track?'current':''))
 const audioCount=()=>{const want=audioMap[U].t3.map((t,i)=>t[0]?i:-1).filter(i=>i>=0);return [want.filter(i=>canPlay(i)&&tracksEd[i]!==2).length,want.length]}
 function audioSetup(){const [have,all]=audioCount()
 return '<details class=audioSetup '+(have?'':'open')+'><summary>GENKI recordings · '+have+' of '+all+' ready in Unit '+U+'</summary>'
@@ -322,13 +329,13 @@ if(p){for(let d=p.closest('details');d;d=d.parentElement.closest('details'))d.op
 const silence='data:audio/wav;base64,UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=='
 let loadId=0
 async function play(i){
-const cloud=driveCode(i),code=cloud,b=$('[data-a="play:'+i+'"]'),label=b?.innerHTML
+const bundled=bundledCode(i),cloud=bundled?'':driveCode(i),code=cloud,b=$('[data-a="play:'+i+'"]'),label=b?.innerHTML
 let id=loadId
-try{if(i!==activeMedia){stopAudio();id=loadId;let f
+try{if(i!==activeMedia){stopAudio();id=loadId;if(bundled){player.src=bundled;activeMedia=i}else{let f
 if(cloud&&!driveCache.has(code)){player.src=silence;player.play().catch(()=>{});if(b){b.textContent='Loading…';b.disabled=true}}
 f=cloud?await driveBlob(code):await fileOp('get',i)
 if(id!==loadId)return
-audioLink=URL.createObjectURL(f);player.src=audioLink;activeMedia=i}
+audioLink=URL.createObjectURL(f);player.src=audioLink;activeMedia=i}}
 let slot=$('#audioSlot');if(slot){player.controls=true;slot.append(player)}player.playbackRate=speed;await player.play()
 }catch(e){if(id===loadId)toast(e instanceof DriveError?e.message:e?.name==='NotAllowedError'?'Ready. Tap Play again.':e?.name==='AbortError'?'Tap Play again.':'Unable to play. Try an MP3 or M4A recording.')}
 finally{if(b?.isConnected&&label){b.innerHTML=label;b.disabled=false}}
@@ -352,11 +359,13 @@ document.addEventListener('click',async e=>{
 const b=e.target.closest('[data-a]');if(!b)return
 const [a,v]=b.dataset.a.split(':'),n=Number(v)
 if(skipTap&&e.detail&&screen==='terminal')return
+if(sourceAction(a,v,n))return
 if(a==='dialogue')return openScene(currentScene().i<dialogueCount?currentScene().i:0)
 if(a==='menu')return modal('GENKI I',unitTabs()+[['course','book','Course'],['listen','head','Listen'],['review','repeat','Review'],['notebook','cards','Vocabulary notebook'],['settings','settings','Study settings'],['progress','grid','My progress']].map(([key,icon,title])=>btn('menuGo:'+key,ic(icon)+'<span>'+title+'</span>'+ic('next',16),'linkrow')).join(''))
 if(a==='menuGo'){sheet.close();if(v==='settings')return settings();if(v==='progress')return $('.avatar').click();return go(v)}
-if(a==='jumpCard'){state.deck=n;save();cardLines.clear();return go('terminal')}
-if(a==='terminal'){cardLines.clear();return go('terminal')}
+if(a==='jumpCard'){if(!deckOrder.includes(n))return;state.deck=n;save();cardLines.clear();return go('terminal')}
+if(a==='sourceKanji'){state.sourceKanji=!state.sourceKanji;save();return refreshDeck()}
+if(a==='terminal'){if(!deckOrder.includes(state.deck))state.deck=deckOrder[0];cardLines.clear();return go('terminal')}
 if(a==='cardruby'){state.deckRuby=!state.deckRuby;save();return refreshDeck()}
 if(a==='cardkana'){state.deckKana=state.deckKana===false;save();return refreshDeck()}
 if(a==='cardline'){if(cardLines.has(n))cardLines.delete(n);else cardLines.add(n);return refreshDeck()}
@@ -389,6 +398,7 @@ if(a==='translations'){
  b.setAttribute('aria-pressed',String(translated));return
 }
 if(a.startsWith('bk')||['booktab','studybook','set','redo','choosebook','plainentry','guide','unink','clearink'].includes(a))return handleBook(a,v)
+if(a==='bookIndex'&&canonical){sourceTab='text';return go('sourceIndex')}
 if(['home','bookIndex','course','listen','review','words'].includes(a))return go(a)
 switch(a){
 case 'resume':return start(state.active)
@@ -1217,6 +1227,7 @@ const extendedDictionary=makeDictionary(U,true)
 const dictionary=makeDictionary(U),contexts=new Map(),tokenById=new Map()
 let readerMode='study',revealed=false,activeTerm=null,wordFilter='all',wordSearch=''
 const scriptsByScene=scenesU1.map(s=>{
+ if(canonical&&s.i<originalDialogues[U-1].length)return originalDialogues[U-1][s.i]
  if(U!==1||s.i>=2)return s.lines
  const rows=s.groups[0].items
  return s.i===0?rows.map(x=>[x.prompt.split('　')[0],x.prompt.slice(x.prompt.indexOf('　')+1),x.model]):
@@ -1258,9 +1269,9 @@ function entryFor(head,occurrence){
  const t=tokenById.get(occurrence)
  if(t?.head===head)return t
  const first=contexts.get(head)?.[0]
- if(first)return first
+ if(first){const i=words.findIndex(w=>w[0]===head);return srcMeta(i)?{...first,meaning:srcMeta(i).meaning}:first}
  const w=words.find(w=>w[0]===head)
- return w?{...dictionary.lex.get(head),surface:head,line:w[3],en:w[4]}:null
+ return w?{head,kana:w[1],meaning:w[2],unit:U,...dictionary.lex.get(head),...(srcMeta(words.indexOf(w))?{meaning:srcMeta(words.indexOf(w)).meaning,category:srcMeta(words.indexOf(w)).category}:{}),surface:head,line:w[3]||head,en:w[4]||w[2]}:null
 }
 function termDetails(t,showTranslation=false){
  const example=words.find(w=>w[0]===t.head)
@@ -1424,11 +1435,135 @@ function notebookActions(a,v,n){
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&!sheet.open&&['home','notebook','review'].includes(screen))render()
 })
+// Native original-course activities. New progress keys prevent old page-completion
+// flags from being mistaken for completed interactive exercises.
+let sourceTab='text',sourceOffset=0
+const sourceKinds=[['dialogue','Dialogues'],['vocab','Vocabulary'],['text','Textbook practice'],['work','Workbook'],['read','Reading & writing'],['write','Workbook writing']]
+const sourceState=()=>state.nativeStudy??={answers:{},done:{},cursor:{}}
+const pageList=()=>canonicalActivities[U]?.[sourceTab]||[]
+const sourceGroup=()=>pageList()[sourceOffset]
+const sourceKey=()=>sourceTab+'-'+sourceGroup()?.id
+const getRec=()=>sourceState().answers[sourceKey()]??={}
+const sourceProgress=()=>{const keys=Object.entries(canonicalActivities[U]||{}).flatMap(([k,gs])=>gs.map(g=>k+'-'+g.id));return [keys.filter(k=>sourceState().done[k]).length,keys.length]}
+const sourceTabTitle=()=>sourceKinds.find(([k])=>k===sourceTab)?.[1]||'Activities'
+function sourceHomeLinks(){
+ const [d,n]=sourceProgress()
+ return '<section class="originalHome"><div class="bt"><h2>Original GENKI</h2><small>'+d+' / '+n+' activities completed</small></div><div class="sourceHomeGrid">'+[['sourceTab:dialogue','Dialogues','chat'],['terminal','Vocabulary · '+deckCount,'cards'],['sourceTab:text','Textbook','book'],['sourceTab:work','Workbook','checklist'],['sourceTab:read','Reading & writing','kana'],['sourceTab:write','Workbook writing','kana']].map(([a,t,i])=>btn(a,ic(i,20)+'<strong>'+t+'</strong>'+ic('next',15),'sourceLink')).join('')+'</div>'+btn('adaptedPractice','Night Express · Extra practice','plain')+'</section>'
+}
+function sourceIndex(){
+ const [d,n]=sourceProgress(),list=pageList()
+ return '<section class=sourceCourse><div class=bt>'+btn('home',ic('prev',17)+' Unit','plain')+btn('adaptedPractice','Extra practice','plain')+'</div><h1>Original GENKI</h1><p>Unit '+U+' · Third edition · Interactive practice</p><div class="sourceNav">'+sourceKinds.map(([k,t])=>btn('sourceTab:'+k,t,'sourceChip '+(k===sourceTab?'selectedSource':''))).join('')+'</div><div class=bt><h2>'+sourceTabTitle()+'</h2><small>'+d+' / '+n+' activities completed</small></div>'+
+ (sourceTab==='dialogue'?'<div class=sourceRows>'+['I','II','III'].slice(0,dialogueCount).map((n,i)=>btn('scene:'+i,'Dialogue '+n+' '+ic('next',18),'sourceIndexRow')).join('')+'</div>':sourceTab==='vocab'?'<div class=sourceRows>'+btn('terminal','Study '+deckCount+' vocabulary cards','sourceIndexRow')+btn('words','Browse vocabulary','sourceIndexRow')+'</div>':'')+
+ '<div class=sourceRows>'+list.map((g,i)=>{const key=sourceTab+'-'+g.id,s=sourceState(),status=s.done[key]?'Completed':Object.keys(s.answers[key]||{}).length?'In progress':g.items.length+' items';return btn('sourceOpen:'+i,'<span class="sourceNum">'+String(i+1).padStart(2,'0')+'</span><span><strong>'+esc(g.name)+'</strong><small>'+status+(g.adapted?' · Adapted activity':'')+'</small></span>'+ic(s.done[key]?'check':'next',20),'sourceIndexRow')}).join('')+'</div></section>'
+}
+const natText=s=>jp(String(s||'')).replace(/\n/g,'<br>')
+const natScene=arr=>arr?.length?'<div class="nativeScene">'+arr.map(x=>'<div>'+natText(x)+'</div>').join('')+'</div>':''
+function natClock(time){
+ const [h,m]=time.split(':').map(Number)
+ return '<div class=nativeClock aria-label="Analog clock"><div class=clockDial>'+Array.from({length:12},(_,i)=>{const a=(i+1)*Math.PI/6;return '<b style="left:'+(50+39*Math.sin(a))+'%;top:'+(50-39*Math.cos(a))+'%">'+(i+1)+'</b>'}).join('')+'<i class=clockHour style="transform:rotate('+(h*30+m/2)+'deg)"></i><i class=clockMinute style="transform:rotate('+(m*6)+'deg)"></i><i class=clockDot></i></div></div>'
+}
+function natCompare(v,a,strict=false){
+ if(a===undefined||a===null)return false
+ const norm=s=>String(s).normalize('NFKC').trim().toLowerCase().replace(/[\s,，。、.!?！？・]/g,'')
+ if(norm(v)===norm(a))return true
+ if(strict)return false
+ if(/[ぁ-んァ-ヶ一-龯]/.test(a)){
+  const ja=s=>reading(s).replace(/ー/g,'ー').replace(/へいきます/g,'にいきます').replace(/へかえります/g,'にかえります').replace(/わたしは/g,'').replace(/はいええ/g,'はい')
+  return ja(v)===ja(a)
+ }
+ return false
+}
+function natStatus(it,r){
+ if(it.draw)return r.ink?.length?'saved':''
+ if(it.game)return r.win===true?'correct':r.guesses?.length>=2?'incorrect':''
+ if(it.fields){if(!it.fields.every((_,i)=>String(r.values?.[i]||'').trim()))return '';if(!it.answers)return 'saved';if(!r.checked)return '';return it.answers.every((a,i)=>natCompare(r.values[i],a,it.strict))?'correct':'incorrect'}
+ if(it.multi){if(!r.checked)return '';if(!it.answer)return 'saved';return JSON.stringify([...(r.selected||[])].sort())===JSON.stringify([...it.answer].sort())?'correct':'incorrect'}
+ if(it.read)return r.checked?'saved':''
+ if(!String(r.value||'').trim())return ''
+ if(it.audio&&!it.answer||it.free||!it.answer)return 'saved'
+ if(!r.checked)return ''
+ return [it.answer,...(it.alts||[])].some(a=>natCompare(r.value,a,it.strict||it.exact))?'correct':'incorrect'
+}
+function natItem(it,i,rec){
+ const r=rec[i]||{},st=natStatus(it,r),label=st==='correct'?'Correct':st==='incorrect'?'Try again':st==='saved'?(it.audio?'Recorded · self-check':'Saved'):''
+ const head='<header><span class=nativeItemNo>'+String(i+1).padStart(2,'0')+'</span><span class=nativePrompt>'+natText(it.prompt)+'</span>'+(label?'<span class="nativeStatus '+st+'">'+label+'</span>':'')+'</header>'
+ const field=(key,value,placeholder,multi=false)=>'<label class=sourceField>'+(placeholder?'<span>'+esc(placeholder)+'</span>':'')+(multi?'<textarea rows=3':'<input type=text')+' data-native-input="'+i+'-'+key+'" lang=ja autocomplete=off autocorrect=off spellcheck=false '+(multi?'>'+esc(value||'')+'</textarea>':'placeholder="Type your answer" value="'+esc(value||'')+'">')+'</label>'
+ let body=''
+ if(it.draw){body='<div class=nativePad><canvas width=250 height=250 data-native-pad="'+i+'" aria-label="Draw '+esc(it.prompt)+'"></canvas>'+btn('nativeClear:'+i,'Clear','secondary')+'</div>'}
+ else if(it.game){const guesses=r.guesses||[];body='<p>Guess your partner’s choice ('+guesses.length+'/2 guesses).</p><div class=nativeOptions>'+it.opts.map((o,k)=>btn('nativeGuess:'+i+'-'+k,natText(o),'nativeOption '+(guesses.includes(k)?'chosen':''))).join('')+'</div>'+(guesses.length?'<p role=status>'+esc(r.win?'はい、そうです。 Score!':guesses.length>=2?'いいえ。 No points this round.':'いいえ。 Try once more.')+'</p>':'')}
+ else if(it.opts){body='<div class=nativeOptions>'+it.opts.map((o,k)=>{const chosen=it.multi?(r.selected||[]).includes(k):r.value===o;return btn('nativeChoice:'+i+'-'+k,natText(o),'nativeOption '+(chosen?'chosen '+st:''))}).join('')+'</div>'+ (it.multi?btn('nativeCheck:'+i,'Check selections','secondary'):'')}
+ else if(it.read){body='<div class=nativeFeedback>'+natText(it.model||'')+'</div>'+btn('nativeRead:'+i,r.checked?'Reviewed':'Mark reviewed','secondary')}
+ else if(it.fields){body='<div class=nativeFields>'+it.fields.map((f,j)=>field('f'+j,r.values?.[j],f)).join('')+'</div>'+(it.answers?btn('nativeCheck:'+i,'Check answers','secondary'):'')}
+ else {body=field('v',r.value,it.hint||'',it.free)+(!it.audio&&!it.free&&it.answer?btn('nativeCheck:'+i,'Check answer','secondary'):'')}
+ if(it.reply){body+='<div class=nativePartner>'+btn('nativeReply:'+i,r.reveal?'Hide partner response':'Ask partner','secondary')+(r.reveal?'<p>'+natText(it.reply)+'</p>':'')+'</div>'}
+ if(it.model&&!it.read){body+='<details class=nativeModel><summary>Compare with a model response</summary><p>'+natText(it.model)+'</p></details>'}
+ if(st==='incorrect'&&!it.game){body+='<div class=nativeFeedback role=status>Review your answer. '+(it.answer||it.answers?btn('nativeReveal:'+i,r.show?'Hide suggested answer':'Show suggested answer','plain'):'')+(r.show?'<p>'+natText(it.answers?.join(' / ')||it.answer)+'</p>':'')+'</div>'}
+ return '<article class=nativeItem id="nativeItem'+i+'">'+head+(it.clock?natClock(it.clock):'')+natScene(it.scene)+(it.visual?'<div class=nativeVisual>'+natText(it.visual)+'</div>':'')+body+'</article>'
+}
+function sourceSheet(){
+ const g=sourceGroup();if(!g)return sourceIndex()
+ const rec=getRec(),done=sourceState().done[sourceKey()],complete=g.items.filter((it,i)=>['correct','saved'].includes(natStatus(it,rec[i]||{}))).length
+ const i=g.code?tracks.findIndex((t,i)=>trackCode(i)===g.code):-1
+ const audio=g.code?'<section class=sourceAnswer><h2>Original recording · '+esc(g.code)+'</h2>'+(i>=0?media(i):'<p>Connect the matching third-edition recording in Audio settings. This track is not currently available.</p>')+(g.items.some(it=>it.audio)?'<p>Listening answers are saved for self-check. They are not graded without the official answer key.</p>':'')+'</section>':''
+ const chart=g.chart?'<div class=nativeChart>'+g.chart.split('|').map(x=>'<div>'+natText(x)+'</div>').join('')+'</div>':''
+ return '<section class=sourceCourse><div class=bt>'+btn('sourceBack',ic('prev',17)+' '+sourceTabTitle(),'plain')+'<small>'+complete+' / '+g.items.length+' answered</small></div><h1>'+esc(g.name)+'</h1><p class=nativeInstruction>'+esc(g.note||'')+'</p>'+(g.adapted?'<p class=nativeNotice>Adapted exercise · same learning objective; original items not fully verified.</p>':'')+
+ '<div class=sourcePager>'+btn('sourcePrevious',ic('prev',20),'secondary','Previous activity').replace('<button ','<button '+(sourceOffset===0?'disabled ':''))+'<small>Activity '+(sourceOffset+1)+' of '+pageList().length+'</small>'+btn('sourceNext',ic('next',20),'secondary','Next activity').replace('<button ','<button '+(sourceOffset===pageList().length-1?'disabled ':''))+'</div>'+chart+natScene(g.scene)+audio+'<div class=nativeItems>'+g.items.map((it,i)=>natItem(it,i,rec)).join('')+'</div><div class=sourceBottom>'+btn('sourceDone',done?'Mark incomplete':'Mark complete',done?'secondary':'primary')+btn(sourceOffset===pageList().length-1?'sourceBack':'sourceNext',sourceOffset===pageList().length-1?'Back to activities':'Next activity '+ic('next',16),'secondary')+'</div></section>'
+}
+function sourceAction(a,v,n){
+ if(!canonical)return false
+ if(a.startsWith('native')){
+  const [i,j]=String(v).split('-').map(Number),g=sourceGroup(),it=g?.items[i];if(!it)return true
+  const r=getRec()[i]??={}
+  if(a==='nativeChoice'){if(it.multi){r.selected??=[];r.selected=r.selected.includes(j)?r.selected.filter(k=>k!==j):r.selected.concat(j);r.checked=false}else{r.value=it.opts[j];r.checked=true}}
+  else if(a==='nativeCheck'||a==='nativeRead')r.checked=true
+  else if(a==='nativeReveal')r.show=!r.show
+  else if(a==='nativeReply')r.reveal=!r.reveal
+  else if(a==='nativeClear')r.ink=[]
+  else if(a==='nativeGuess'){r.guesses??=[];if(r.win||r.guesses.length>=2||r.guesses.includes(j))return true;r.secret??=Math.floor(Math.random()*it.opts.length);r.guesses.push(j);r.win=j===r.secret}
+  else return false
+  save();const y=window.scrollY;render();window.scrollTo(0,y);return true
+ }
+ switch(a){
+ case 'originalStart':sourceTab='text';go('sourceIndex');return true
+ case 'sourceTab':if(!sourceKinds.some(([k])=>k===v))return true;sourceTab=v;sourceOffset=0;go('sourceIndex');return true
+ case 'sourceBack':go('sourceIndex');return true
+ case 'sourceOpen':case 'sourceNext':case 'sourcePrevious':{
+  const next=a==='sourceOpen'?n:sourceOffset+(a==='sourceNext'?1:-1)
+  if(next<0||next>=pageList().length)return true
+  sourceOffset=next;sourceState().cursor[sourceTab]=next;save();go('sourceSheet');return true
+ }
+ case 'sourceDone':sourceState().done[sourceKey()]=!sourceState().done[sourceKey()];save();render();return true
+ case 'adaptedPractice':bookData().tab=2;save();go('bookIndex');return true
+ default:return false
+ }
+}
+document.addEventListener('input',e=>{
+ if(screen!=='sourceSheet'||!e.target.dataset.nativeInput)return
+ const [i,k]=e.target.dataset.nativeInput.split('-'),r=getRec()[i]??={}
+ if(k==='v')r.value=e.target.value;else{r.values??={};r.values[k.slice(1)]=e.target.value}
+ r.checked=false;save()
+})
+document.addEventListener('keydown',e=>{
+ if(screen==='sourceSheet'&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&e.target.dataset.nativeInput&&e.target.tagName==='INPUT'){const i=Number(e.target.dataset.nativeInput.split('-')[0]);if(sourceGroup()?.items[i]?.answer||sourceGroup()?.items[i]?.answers){e.preventDefault();sourceAction('nativeCheck',String(i),i)}}
+})
+// Pointer-based drawing works for a mouse, touch and Apple Pencil.
+function initNativePads(){
+ if(screen!=='sourceSheet')return
+ main.querySelectorAll('canvas[data-native-pad]').forEach(c=>{
+  const i=Number(c.dataset.nativePad),r=getRec()[i]??={},ctx=c.getContext('2d');if(!ctx)return
+  function paint(){ctx.clearRect(0,0,250,250);ctx.strokeStyle='#a9d2e9';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(125,0);ctx.lineTo(125,250);ctx.moveTo(0,125);ctx.lineTo(250,125);ctx.stroke();ctx.fillStyle='rgba(160,190,220,.23)';ctx.font='180px "Klee One",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(sourceGroup().items[i].prompt,125,132);ctx.strokeStyle='#1b4b70';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';for(const line of r.ink||[]){if(!line.length)continue;ctx.beginPath();ctx.moveTo(...line[0]);for(const point of line.slice(1))ctx.lineTo(...point);if(line.length===1)ctx.lineTo(line[0][0]+.1,line[0][1]);ctx.stroke()}}
+  let drawing=false;const point=e=>{const b=c.getBoundingClientRect();return [(e.clientX-b.left)*250/b.width,(e.clientY-b.top)*250/b.height]}
+  c.addEventListener('pointerdown',e=>{e.preventDefault();drawing=true;c.setPointerCapture(e.pointerId);(r.ink??=[]).push([point(e)]);paint()})
+  c.addEventListener('pointermove',e=>{if(drawing){r.ink.at(-1).push(point(e));paint()}})
+  const end=()=>{if(drawing){drawing=false;save()}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);paint()
+ })
+}
+
 initSrs()
 if(typeof location!=='undefined'&&/[?&]notebook=1(?:&|$)/.test(location.search))screen='notebook'
 
 
-if(typeof location!=='undefined'&&/[?&]cards=1(?:&|$)/.test(location.search))screen='terminal'
+if(typeof location!=='undefined'&&/[?&]cards=1(?:&|$)/.test(location.search)){screen='terminal';if(!deckOrder.includes(state.deck))state.deck=deckOrder[0]}
 render();loadTracks()
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline=true}).catch(()=>{})
 

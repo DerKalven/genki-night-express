@@ -1,0 +1,59 @@
+.originalHome{border:1px solid var(--line,#526b86);padding:16px;border-radius:12px;margin:0 0 12px;background:var(--panel,#132c50)}
+.originalHome h2{font-size:1.1rem;margin:0}.originalHome small{font-size:.75rem}
+.sourceHomeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.sourceLink{display:flex;align-items:center;gap:7px;padding:11px 8px;text-align:left;min-width:0;border:1px solid #526b86;background:#19365a;color:#fff;border-radius:7px}
+.sourceLink strong{flex:1;font-size:.78rem}.sourceLink svg{flex:none}
+.sourceCourse{max-width:900px;margin:0 auto;padding:16px 0 50px}
+.sourceCourse h1{margin:12px 0 4px;font-size:clamp(1.65rem,4.8vw,2.5rem)}
+.sourceCourse h2{font-size:1.15rem;margin:12px 0}
+.sourceNav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.sourceChip{border:1px solid #607ba4;background:transparent;border-radius:20px;padding:8px 12px;color:inherit;font-size:.86rem}
+.selectedSource{background:#bde2f4!important;color:#102e69!important;border-color:#bde2f4!important;font-weight:bold}
+.sourceRows{display:grid;gap:8px;margin-top:12px}
+.sourceIndexRow{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:14px 12px;border:1px solid #576d88;background:#19365a;color:#fff;border-radius:8px}
+.sourceIndexRow span:nth-child(2){flex:1;display:flex;flex-direction:column}
+.sourceIndexRow small{opacity:.72;font-size:.78rem;margin-top:3px}
+.sourceNum{font-family:monospace;color:#bde2f4}
+.sourcePager{display:flex;justify-content:space-between;align-items:center;margin:16px 0 9px}
+.sourcePager small{font-size:.8rem}
+.sourceAnswer{margin-top:16px;padding:14px;background:#19365a;border:1px solid #50698b;border-radius:10px;color:#fff}
+.sourceAnswer p{font-size:.85rem;line-height:1.5;opacity:.9}
+.sourceFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sourceField{display:flex;flex-direction:column;gap:5px;margin:8px 0;min-width:0}
+.sourceField span{font-size:.8rem;color:#c7d8eb}
+.sourceField input,.sourceField textarea{font-family:"Klee One",sans-serif;width:100%;box-sizing:border-box;padding:11px;font-size:16px;background:#f5f8fb;color:#142844;border:1px solid #9eb1c5;border-radius:5px}
+.sourceBottom{display:flex;justify-content:space-between;gap:10px;margin:18px 0}
+.sourceVocabGroup{margin:14px 0 6px;padding:8px 13px;background:#19365a;color:#d8eafa;font-size:.86rem;border-radius:4px}
+@media(max-width:480px){.sourceCourse{padding-top:8px}.sourceLink strong{font-size:.76rem}.sourceHomeGrid{gap:6px}.sourceField{margin:4px 0}.sourceFields{gap:7px}.sourceAnswer{padding:12px}.sourceChip{font-size:.78rem;padding:8px 10px}}
+/* Native activities — Night Express exercise cards */
+.nativeInstruction{line-height:1.65;color:#c5d5e7;margin-bottom:14px}
+.nativeItems{display:grid;gap:16px;margin:18px 0}
+.nativeItem{background:#19365a;border:1px solid #557393;border-radius:12px;padding:16px;min-width:0;scroll-margin-top:70px}
+.nativeItem header{display:flex;align-items:flex-start;gap:10px;line-height:1.55;margin-bottom:12px}
+.nativePrompt{flex:1;min-width:0;overflow-wrap:anywhere;font-size:1.05rem;color:#f4f7fb}
+.nativeItemNo{padding:4px 8px;background:#102945;color:#bde2f4;font:12px monospace;border-radius:5px}
+.nativeItem .sourceField{margin:10px 0}.nativeItem textarea{resize:vertical;min-height:80px}
+.nativeOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+.nativeOption{min-height:48px;text-align:left;border:1px solid #7798b8;background:#112945;color:#f4f7fb;border-radius:7px;padding:10px;font-size:1rem;white-space:normal}
+.nativeOption.chosen{border-color:#bde2f4;background:#bde2f4;color:#102e69}
+.nativeOption.chosen.correct{background:#a9e6cf;border-color:#a9e6cf;color:#163e34}
+.nativeOption.chosen.incorrect{background:#ffd7c7;border-color:#c78e71;color:#653b32}
+.nativeStatus{font-size:.7rem;font-weight:700;line-height:1.4;padding:4px 7px;border-radius:4px;white-space:nowrap;background:#102945;color:#c5d5e7}
+.nativeStatus.correct{color:#a9e6cf}.nativeStatus.incorrect{color:#ffd7c7}
+.nativeScene{display:flex;gap:8px;flex-wrap:wrap;padding:12px;background:#102945;border-radius:9px;margin:10px 0;border:1px solid #4b6b87}
+.nativeScene>div{flex:1 1 120px;display:flex;align-items:center;justify-content:center;min-height:56px;background:#254666;border:1px solid #5a7898;border-radius:7px;padding:10px;text-align:center;font-size:.95rem;white-space:pre-wrap}
+.nativeVisual{text-align:center;font-size:1.4rem;padding:18px 10px;background:#102945;border-radius:8px;margin:10px 0;color:#edf7ff}
+.nativeChart{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;padding:12px;background:#102945;border:1px solid #5a7898;border-radius:10px;margin:15px 0;line-height:1.7}
+.nativeChart>div{padding:12px;background:#254666;border-radius:6px;overflow-wrap:anywhere}
+.nativeFeedback,.nativePartner,.nativeModel{margin:12px 0 0;padding:10px;border-top:1px solid #7798b888;font-size:.95rem;line-height:1.6;color:#cfdeef}
+.nativeFeedback p,.nativeModel p,.nativePartner p{font-size:1.06rem}
+.nativeFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:5px 12px}
+.nativeClock{display:flex;justify-content:center;padding:12px}
+.clockDial{width:150px;height:150px;position:relative;border:4px solid #bde2f4;border-radius:50%;background:#f5f8fb;color:#102945}
+.clockDial b{position:absolute;transform:translate(-50%,-50%);font:700 13px monospace}
+.clockHour,.clockMinute{position:absolute;bottom:50%;left:50%;width:4px;height:31%;margin-left:-2px;background:#19365a;transform-origin:bottom center;border-radius:4px}
+.clockMinute{height:39%;width:2px;margin-left:-1px;background:#d45b58}
+.clockDot{position:absolute;left:50%;top:50%;width:8px;height:8px;background:#19365a;transform:translate(-50%,-50%);border-radius:50%}
+.nativePad{display:grid;justify-items:center;gap:8px}.nativePad canvas{width:min(100%,250px);height:auto;background:#f5f8fb;border:1px solid #a9d2e9;border-radius:8px;touch-action:none}
+.nativeNotice{color:#eec98b;font-size:.86rem}
+@media(max-width:480px){.nativeItem{padding:12px}.nativeOptions{grid-template-columns:repeat(2,minmax(0,1fr))}.nativePrompt{font-size:1rem}.nativeStatus{white-space:normal}.nativeFields{grid-template-columns:1fr}.nativeChart{grid-template-columns:1fr}.nativeScene>div{flex-basis:95px}.sourceBottom{flex-wrap:wrap}}
