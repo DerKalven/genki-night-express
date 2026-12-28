@@ -21,3 +21,10 @@
 .u34Mini{height:110px;position:relative;background:#132c48;border:1px solid #6a9ab5;margin:12px 0;max-width:260px}.u34Paper,.u34Umbrella,.u34Desk,.u34Bag{position:absolute;padding:8px;border:1px solid #aac7db;background:#416386;color:white;text-align:center}.u34Paper.lower{left:23%;top:35%;width:56%;height:55%;background:#8b4e52}.u34Paper.upper{left:31%;top:10%;width:53%;height:49%;background:#d8d1b7;color:#24364e}.u34Umbrella{top:9%;left:29%;width:45%;background:#345e7e}.u34Desk{left:10%;top:43%;width:80%;height:48%;background:#774f46}.u34Bag{left:24%;top:22%;width:54%;height:70%;background:#5b456e}.u34Bag span{display:block;background:#24769c;border:1px solid #a8d6e6;padding:3px}
 .u34Food{padding:8px;color:#d9f1fc;background:#1c395c}
 @media(max-width:480px){.u34Ref{padding:9px}.u34Map{padding:4px;gap:4px}.u34MapRow{gap:3px}.u34Cell{min-height:47px;font-size:.68rem}.u34Town{grid-template-columns:repeat(3,1fr)}.u34Room{min-height:220px}.u34Cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Unit 3 image atlases: 4 columns × 3 rows. Native panel proportions retained. */
+.u3Atlas{display:block;width:100%;aspect-ratio:var(--ratio,1);background-image:var(--atlas);background-size:400% 300%;background-position:var(--ax) var(--ay);background-repeat:no-repeat;background-color:#132b48}
+.u3Picture figcaption{min-height:0;padding:7px 9px}
+.u3Picture figcaption small{font-size:.83rem;font-weight:600;color:#cae5ef}
+.u34Single:has(.u3Picture){max-width:340px}
+@media(max-width:480px){.u34Single:has(.u3Picture){max-width:100%;width:min(100%,320px)}}

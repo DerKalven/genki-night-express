@@ -1,7 +1,14 @@
 // Unit 3–4 visual references: original Night Express artwork + native schematics.
 const u34Views=(()=>{
  const s=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const card=([label,art,detail])=>'<figure class="u34Card"><img src="art/'+s(art)+'.webp" alt="" loading="lazy"><figcaption><b>'+s(label)+'</b>'+(detail?'<small>'+s(detail)+'</small>':'')+'</figcaption></figure>';
+ const card=([label,art,detail,opts])=>{
+  if(opts&&Number.isInteger(opts.index)&&/^u3-(daily|dest|invite|objects)$/.test(art)){
+   const i=opts.index,col=i%4,row=Math.floor(i/4);
+   return '<figure class="u34Card u3Picture"><div class="u3Atlas" role="img" aria-label="'+s(label)+'" style="--atlas:url(art/'+s(art)+'.png);--ax:'+(col*100/3)+'%;--ay:'+(row*50)+'%;--ratio:'+(art==='u3-objects'?'9/8':'1')+'"></div>'+
+    (opts.showLabel||detail?'<figcaption>'+(opts.showLabel?'<b>'+s(label)+'</b>':'')+(detail?'<small>'+s(detail)+'</small>':'')+'</figcaption>':'')+'</figure>';
+  }
+  return '<figure class="u34Card"><img src="art/'+s(art)+'.webp" alt="" loading="lazy"><figcaption><b>'+s(label)+'</b>'+(detail?'<small>'+s(detail)+'</small>':'')+'</figcaption></figure>';
+ };
  const cards=(rows,title='Picture cues')=>rows?.length?'<section class=u34Ref><h3>'+s(title)+'</h3><div class=u34Cards>'+rows.map(card).join('')+'</div></section>':'';
  const cell=(label,cls='')=>'<div class="u34Cell '+cls+'">'+s(label)+'</div>';
  const map=(rows,title)=>'<section class=u34Ref><h3>'+s(title)+'</h3><div class=u34Map role="img" aria-label="'+s(rows.map(r=>r.join(' | ')).join('; '))+'">'+rows.map(row=>row.length===1?'<div class=u34Road>'+s(row[0])+'</div>':'<div class=u34MapRow style="--cols:'+row.length+'">'+row.map(x=>cell(x,x.includes('公園')?'park':x==='—'?'blank':'')).join('')+'</div>').join('')+'</div></section>';
@@ -25,7 +32,7 @@ const u34Views=(()=>{
  }
  };
  const mini=kind=>kind==='paper'?'<div class=u34Mini><div class=u34Paper lower">雑誌</div><div class=u34Paper upper">新聞</div></div>':kind==='umbrella'?'<div class=u34Mini><div class=u34Umbrella>傘</div><div class=u34Desk>つくえ</div></div>':kind==='bag'?'<div class=u34Mini><div class=u34Bag>かばん <span>日本語の本</span></div></div>':'';
- const group=g=>(g.art?'<img class=u1TableBanner src="'+s(g.art)+'" alt="" loading="lazy">':'')+cards(g.visualCards)+layout(g)+u2Views.grid(g.board,'Picture reference')+(g.foodLabels?'<p class=u34Food>'+s(g.foodLabels)+'</p>':'');
+ const group=g=>(g.art?'<img class=u1TableBanner src="'+s(g.art)+'" alt="" loading="lazy">':'')+cards(g.visualCards,g.visualTitle||'Picture cues')+layout(g)+u2Views.grid(g.board,'Picture reference')+(g.foodLabels?'<p class=u34Food>'+s(g.foodLabels)+'</p>':'');
  const item=it=>(it.card?'<div class=u34Single>'+card(it.card)+'</div>':'')+mini(it.itemLayout);
  return {group,item};
 })();
