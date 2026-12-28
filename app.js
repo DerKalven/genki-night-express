@@ -1440,8 +1440,8 @@ document.addEventListener('visibilitychange',()=>{
 })
 // Native original-course activities. New progress keys prevent old page-completion
 // flags from being mistaken for completed interactive exercises.
-let sourceTab=U<=2?'dialogue':'text',sourceOffset=0
-const sourceKinds=[['dialogue','Dialogues'],['vocab','Vocabulary'],...(U<=2?[['grammar','Grammar']]:[]),['text','Textbook practice'],['work','Workbook'],['read','Reading & writing'],['write','Workbook writing'],...(U===1?[['prep','Katakana preview']]:[])]
+let sourceTab=U<=4?'dialogue':'text',sourceOffset=0
+const sourceKinds=[['dialogue','Dialogues'],['vocab','Vocabulary'],...(U<=4?[['grammar','Grammar']]:[]),['text','Textbook practice'],['work','Workbook'],['read','Reading & writing'],['write','Workbook writing'],...(U===1?[['prep','Katakana preview']]:[])]
 const sourceState=()=>U===1?(state.nativeStudyUnit1Audit??={answers:{},done:{},cursor:{}}) : U===2?(state.nativeStudyUnit2Audit??={answers:{},done:{},cursor:{}}):(state.nativeStudy??={answers:{},done:{},cursor:{}})
 const pageList=()=>canonicalActivities[U]?.[sourceTab]||[]
 const sourceGroup=()=>pageList()[sourceOffset]
@@ -1451,7 +1451,7 @@ const sourceProgress=()=>{const keys=Object.entries(canonicalActivities[U]||{}).
 const sourceTabTitle=()=>sourceKinds.find(([k])=>k===sourceTab)?.[1]||'Activities'
 function sourceHomeLinks(){
  const [d,n]=sourceProgress()
- return '<section class="originalHome"><div class="bt"><h2>Original GENKI</h2><small>'+d+' / '+n+' activities completed</small></div><div class="sourceHomeGrid">'+[['sourceTab:dialogue','Dialogues','chat'],[U<=2?'sourceTab:vocab':'terminal','Vocabulary · '+deckCount,'cards'],...(U<=2?[['sourceTab:grammar','Grammar','book']]:[]),['sourceTab:text','Textbook','book'],['sourceTab:work','Workbook','checklist'],['sourceTab:read','Reading & writing','kana'],['sourceTab:write','Workbook writing','kana']].map(([a,t,i])=>btn(a,ic(i,20)+'<strong>'+t+'</strong>'+ic('next',15),'sourceLink')).join('')+'</div>'+(aiEnabled()?'<div class=aiHomeNote>'+btn('aiSettings','AI tutor · 先生','aiButton')+'</div>':'')+btn('adaptedPractice','Night Express · Extra practice','plain')+'</section>'
+ return '<section class="originalHome"><div class="bt"><h2>Original GENKI</h2><small>'+d+' / '+n+' activities completed</small></div><div class="sourceHomeGrid">'+[['sourceTab:dialogue','Dialogues','chat'],[U<=4?'sourceTab:vocab':'terminal','Vocabulary · '+deckCount,'cards'],...(U<=4?[['sourceTab:grammar','Grammar','book']]:[]),['sourceTab:text','Textbook','book'],['sourceTab:work','Workbook','checklist'],['sourceTab:read','Reading & writing','kana'],['sourceTab:write','Workbook writing','kana']].map(([a,t,i])=>btn(a,ic(i,20)+'<strong>'+t+'</strong>'+ic('next',15),'sourceLink')).join('')+'</div>'+(aiEnabled()?'<div class=aiHomeNote>'+btn('aiSettings','AI tutor · 先生','aiButton')+'</div>':'')+btn('adaptedPractice','Night Express · Extra practice','plain')+'</section>'
 }
 function sourceIndex(){
  const [d,n]=sourceProgress(),list=pageList()
@@ -1506,7 +1506,7 @@ function natItem(it,i,rec){
  if(it.model&&!it.read){body+='<details class=nativeModel><summary>Compare with a model response</summary><p>'+natText(it.model)+'</p></details>'}
  if(st==='incorrect'&&!it.game){body+='<div class=nativeFeedback role=status>Review your answer. '+(it.answer||it.answers?btn('nativeReveal:'+i,r.show?'Hide suggested answer':'Show suggested answer','plain'):'')+(r.show?'<p>'+natText(it.answers?.join(' / ')||it.answer)+'</p>':'')+'</div>'}
  if(aiEnabled())body+=nightAI.buttons(sourceGroup(),it,i,r,btn)
- return '<article class=nativeItem id="nativeItem'+i+'">'+head+(it.clock?natClock(it.clock):'')+(it.digital?u1Views.digital(it.digital):'')+(it.stroke?u1Views.stroke(it.prompt):'')+(it.kanaBoxes?u1Views.boxes(it.kanaBoxes):'')+(U===2?u2Views.grid(it.pictures)+u2Views.positions(it.positions):'')+natScene(it.scene)+(it.visual?'<div class=nativeVisual>'+natText(it.visual)+'</div>':'')+body+'</article>'
+ return '<article class=nativeItem id="nativeItem'+i+'">'+head+(it.clock?natClock(it.clock):'')+(it.digital?u1Views.digital(it.digital):'')+(it.stroke?u1Views.stroke(it.prompt):'')+(it.kanaBoxes?u1Views.boxes(it.kanaBoxes):'')+(U===2?u2Views.grid(it.pictures)+u2Views.positions(it.positions):U===3||U===4?u34Views.item(it):'')+natScene(it.scene)+(it.visual?'<div class=nativeVisual>'+natText(it.visual)+'</div>':'')+body+'</article>'
 }
 function sourceSheet(){
  const g=sourceGroup();if(!g)return sourceIndex()
@@ -1515,10 +1515,10 @@ function sourceSheet(){
  const audio=g.code?'<section class=sourceAnswer><h2>Original recording · '+esc(g.code)+'</h2>'+(i>=0?media(i):'<p>Connect the matching third-edition recording in Audio settings. This track is not currently available.</p>')+(g.items.some(it=>it.audio)?'<p>Listening answers are saved for self-check. They are not graded without the official answer key.</p>':'')+'</section>':''
  const chart=g.chart?'<div class=nativeChart>'+g.chart.split('|').map(x=>'<div>'+natText(x)+'</div>').join('')+'</div>':''
  const refAudio=g.referenceCode?tracks.findIndex((t,i)=>trackCode(i)===g.referenceCode):-1;
- const extra=U<=2?(u1Views.diagram(g.diagram)+(g.table?u1Views.table(g.table):'')+(g.tables||[]).map(u1Views.table).join('')+u1Views.example(g.example)+(g.digital?u1Views.digital(g.digital):'')+(g.world?u1Views.world(g.world):'')+(g.kanaBoard?u1Views.kanaBoard(g.kanaBoard):'')+(g.storyCards?u1Views.storyCards(g.storyCards):'')+(g.sceneBoard?u1Views.scenes(g.sceneBoard):'')+(g.clockBoard?'<details class=u1TableBlock><summary>Hour reference · じかん</summary><div class=u1ClockBoard>'+g.clockBoard.map(x=>'<div>'+natClock(x.time)+'<b>'+esc(x.label)+'</b></div>').join('')+'</div>'+(refAudio>=0&&canPlay(refAudio)?btn('play:'+refAudio,'Play hour reference · '+g.referenceCode,'secondary'):'<p class=nativeNotice>Import the original '+esc(g.referenceCode)+' recording in Listen to hear the hours.</p>')+'</details>':'')):'';
+ const extra=U<=4?(u1Views.diagram(g.diagram)+(g.table?u1Views.table(g.table):'')+(g.tables||[]).map(u1Views.table).join('')+u1Views.example(g.example)+(g.digital?u1Views.digital(g.digital):'')+(g.world?u1Views.world(g.world):'')+(g.kanaBoard?u1Views.kanaBoard(g.kanaBoard):'')+(g.storyCards?u1Views.storyCards(g.storyCards):'')+(g.sceneBoard?u1Views.scenes(g.sceneBoard):'')+(g.clockBoard?'<details class=u1TableBlock><summary>Hour reference · じかん</summary><div class=u1ClockBoard>'+g.clockBoard.map(x=>'<div>'+natClock(x.time)+'<b>'+esc(x.label)+'</b></div>').join('')+'</div>'+(refAudio>=0&&canPlay(refAudio)?btn('play:'+refAudio,'Play hour reference · '+g.referenceCode,'secondary'):'<p class=nativeNotice>Import the original '+esc(g.referenceCode)+' recording in Listen to hear the hours.</p>')+'</details>':'')):'';
  
  return '<section class=sourceCourse><div class=bt>'+btn('sourceBack',ic('prev',17)+' '+sourceTabTitle(),'plain')+'<small>'+complete+' / '+g.items.length+' answered</small></div><h1>'+esc(g.name)+'</h1><p class=nativeInstruction>'+esc(g.note||'')+'</p>'+(g.adapted?'<p class=nativeNotice>Adapted exercise · same learning objective; original items not fully verified.</p>':'')+
- '<div class=sourcePager>'+btn('sourcePrevious',ic('prev',20),'secondary','Previous activity').replace('<button ','<button '+(sourceOffset===0?'disabled ':''))+'<small>Activity '+(sourceOffset+1)+' of '+pageList().length+'</small>'+btn('sourceNext',ic('next',20),'secondary','Next activity').replace('<button ','<button '+(sourceOffset===pageList().length-1?'disabled ':''))+'</div>'+extra+(U===2?u2Views.extra(g):'')+chart+natScene(g.scene)+audio+'<div class=nativeItems>'+g.items.map((it,i)=>natItem(it,i,rec)).join('')+'</div><div class=sourceBottom>'+btn('sourceDone',done?'Mark incomplete':'Mark complete',done?'secondary':'primary')+btn(sourceOffset===pageList().length-1?'sourceBack':'sourceNext',sourceOffset===pageList().length-1?'Back to activities':'Next activity '+ic('next',16),'secondary')+'</div></section>'
+ '<div class=sourcePager>'+btn('sourcePrevious',ic('prev',20),'secondary','Previous activity').replace('<button ','<button '+(sourceOffset===0?'disabled ':''))+'<small>Activity '+(sourceOffset+1)+' of '+pageList().length+'</small>'+btn('sourceNext',ic('next',20),'secondary','Next activity').replace('<button ','<button '+(sourceOffset===pageList().length-1?'disabled ':''))+'</div>'+extra+(U===2?u2Views.extra(g):U===3||U===4?u34Views.group(g):'')+chart+natScene(g.scene)+audio+'<div class=nativeItems>'+g.items.map((it,i)=>natItem(it,i,rec)).join('')+'</div><div class=sourceBottom>'+btn('sourceDone',done?'Mark incomplete':'Mark complete',done?'secondary':'primary')+btn(sourceOffset===pageList().length-1?'sourceBack':'sourceNext',sourceOffset===pageList().length-1?'Back to activities':'Next activity '+ic('next',16),'secondary')+'</div></section>'
 }
 function sourceAction(a,v,n){
  if(!canonical)return false
@@ -1535,7 +1535,7 @@ function sourceAction(a,v,n){
   save();const y=window.scrollY;render();window.scrollTo(0,y);return true
  }
  switch(a){
- case 'originalStart':sourceTab=U<=2?'dialogue':'text';go('sourceIndex');return true
+ case 'originalStart':sourceTab=U<=4?'dialogue':'text';go('sourceIndex');return true
  case 'sourceTab':if(!sourceKinds.some(([k])=>k===v))return true;sourceTab=v;sourceOffset=0;go('sourceIndex');return true
  case 'sourceBack':go('sourceIndex');return true
  case 'sourceOpen':case 'sourceNext':case 'sourcePrevious':{
@@ -1572,7 +1572,7 @@ function initNativePads(){
 
 // Gemini integration — Units 1–2. Original exercises and local progress remain independent.
 let aiActive=null,aiPending=false,aiSequence=0;
-const aiEnabled=()=>U<=2;
+const aiEnabled=()=>U<=4;
 const aiModalOpen=()=>sheet.open&&!!sheet.querySelector('#aiModalRoot');
 const aiModal=(title,markup)=>modal(title,'<div id=aiModalRoot>'+markup+'</div>');
 function aiSettings(notice=''){

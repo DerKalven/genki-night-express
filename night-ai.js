@@ -52,10 +52,33 @@ const nightAI=(()=>{
  t2shop:['Shop attendant','Respond to the learner as customer; answer prices and finish the purchase.','いらっしゃいませ。','Customer','Ask the learner as shop attendant about prices and purchase an item.','すみません。これは いくらですか。'],
  t2menu:['Waiter','Take the learner’s order from the supplied menu and respond politely.','いらっしゃいませ。','Customer','Ask the learner as waiter about the menu and order food.','すみません。これは なんですか。'],
  t2photos:['Classmate','Answer questions about a fictional photo: identity, nationality, occupation or school.','はい。'],
+ u3g5:['Classmate','Respond to a weekend invitation in beginner Japanese. Accept or suggest another day.','こんにちは。'],
+ u3expr:['Classmate','Invite the learner to do something Saturday. Respond to a polite refusal and alternative suggestion.','土曜日に映画を見ませんか。'],
+ t3qa:['Classmate','Ask or answer the worksheet question using the pictured daily activity. Use the reference answer.','こんにちは。'],
+ t3pair:['Classmate','Answer questions about daily activities. Give a fictional routine, then ask a simple follow-up question.','こんにちは。'],
+ t3guess:['Classmate','Secretly choose exactly one option in the current row. Respond to yes/no guesses consistently. After at most two guesses, reveal the choice and end.','どうぞ。'],
+ t3destqa:['Classmate','Answer the destination question based on the person and destination in the current item. Use the fixed model.','はい。'],
+ t3partnerschedule:['Classmate','Answer a question about the time of the current activity with a fictional time. Ask the learner the same question.','こんにちは。'],
+ t3invite:['Friend','Respond to a Japanese invitation about the pictured activity; accept or politely propose another time.','こんにちは。'],
+ t3alternate:['Friend','Decline the first option politely, then suggest the other option from the current prompt.','こんにちは。'],
+ t3survey:['Classmate','Answer the survey question using an imaginary routine and a fictional name.','こんにちは。'],
+ t3weekend:['Friend','Arrange a weekend activity together; agree on an activity, day, time or place. Use Unit 3 polite invitations.','こんにちは。'],
+ w3suggest2:['Friend','Respond to the learner’s invitation. Negotiate time and activity in short beginner Japanese.','こんにちは。'],
+ t4iD:['Classmate','Answer the question about next week with a fictional class, event or plan; ask the learner about their plan.','こんにちは。'],
+ t4iiB:['Classmate','Answer where the current object is using the exact fixed model response, after the learner asks.','はい。'],
+ t4iiC:['Classmate with map','Answer the current location question using the fixed model from the map. Ask the learner another question only if appropriate.','はい。'],
+ t4iiiB:['Classmate','Choose one of the four prices in the current row in secret. Answer the learner’s Japanese yes/no guesses consistently. End after at most two guesses.','どうぞ。'],
+ t4iiiC:['Classmate','Choose a fictional meal from the picture cues; answer the learner’s yes/no guesses about the current meal.','はい。'],
+ t4ivE:['Classmate','Answer the question about last week with a short past-tense fictional activity; ask the learner what they did.','こんにちは。'],
+ t4viB:['Classmate','Answer the question about yesterday with a fictional duration in hours, then ask the learner.','こんにちは。'],
+ t4viiA:['Classmate','Answer how frequently you performed the given activity as a child or in high school using past tense and frequency adverbs.','こんにちは。'],
+ t4viiC:['Student B','Use Student B’s fixed schedule in the reference table. Negotiate a day and time to play badminton that fits both calendars. Do not invent availability contrary to the table.','バドミントンをしませんか。','Student A','Use Student A’s fixed schedule. Negotiate a time that both calendars permit.','バドミントンをしませんか。'],
+ u4expr:['Friend','Respond to the learner’s apology for a missed meeting, using simple polite Japanese.','きのう来ませんでしたね。'],
  t2survey:['Classmate','Answer with a fictional profile; the learner should report a shared characteristic using も.','こんにちは。']
  };
  function role(g,it,swap=false){
-  if(!g||!it||it.audio||it.draw||it.read||it.opts||it.game)return null;
+  if(!g||!it||it.audio||it.draw||it.read||((it.opts||it.game)&&!roles[g.id]))return null;
+  if(g.id==='w4ii'&&g.name.includes('Answer in Japanese'))return null;
   const x=roles[g.id];if(x){const k=swap&&x.length>=6?3:0;return {title:x[k],objective:x[k+1],opener:x[k+2],swappable:x.length>=6}}
   if(it.reply)return {title:'Study partner',objective:'Use the fixed partner reply only after the appropriate question.',opener:'はい。',swappable:false};
   return null
@@ -63,10 +86,10 @@ const nightAI=(()=>{
  const answer=(it,r)=>it.fields?it.fields.map((f,j)=>[f,String(r.values?.[j]||'').trim()]).filter(([,v])=>v).map(([f,v])=>f+': '+v).join('\n'):String(r.value||'').trim();
  function context(g,it,rol){
   const ref={},cue={};
-  for(const k of ['example','chart','table','tables','scene','board','positions','diagram','world','clockBoard'])if(g[k])ref[k]=g[k];
-  for(const k of ['clock','digital','visual','scene','positions','pictures','fields','hint','help','ask','reply'])if(it[k])cue[k]=it[k];
-  const gradeNote=rol?'':' Assess only this individual worksheet item, not the entire activity. Use the reference answer when provided; accept natural equivalent responses unless the item requires exact spelling, script or format. Do not require extra sentences from other numbered items. For labeled fields, identify any missing required responses.'+(it.strict||it.exact?' This item requires the specified spelling, script or format.':'')+(it.free&&!it.answers?' The model response is an example, not a mandatory answer; do not judge personal facts.':'')+(it.audio?' Assess only against the provided reference answer; you cannot hear the recording.':'');
-  return {title:g.name,prompt:String(it.prompt||g.name),instructions:(g.note||'').slice(0,480)+gradeNote,sourceContext:JSON.stringify({cue,reference:ref}).slice(0,3000),expected:JSON.stringify({answer:it.answer,answers:it.answers,alternatives:it.alts,model:it.model,partnerReply:it.reply,strict:!!it.strict,exact:!!it.exact,free:!!it.free}).slice(0,900),role:rol?.title||'',objective:rol?.objective||''};
+  for(const k of ['example','chart','table','tables','scene','board','positions','diagram','world','clockBoard','foodLabels','layout','visualCards'])if(g[k])ref[k]=g[k];
+  for(const k of ['clock','digital','visual','scene','positions','pictures','fields','hint','help','ask','reply','card','itemLayout','opts'])if(it[k])cue[k]=it[k];
+  const gradeNote=rol?'':' Assess only this individual worksheet item, not the entire activity. Use the reference answer when provided; accept natural equivalent responses unless the item requires exact spelling, script or format. Do not require extra sentences from other numbered items. For labeled fields, identify any missing required responses.'+(it.strict||it.exact?' This item requires the specified spelling, script or format.':'')+(it.fixedModel?' The model response is the fixed source-reference answer; accept equivalent correct phrasing.':it.free&&!it.answers?' The model response is an example, not a mandatory answer; do not judge personal facts.':'')+(it.audio?' Assess only against the provided reference answer; you cannot hear the recording.':'');
+  return {title:g.name,prompt:String(it.prompt||g.name),instructions:(g.note||'').slice(0,480)+gradeNote,sourceContext:JSON.stringify({cue,reference:ref}).slice(0,3000),expected:JSON.stringify({answer:it.answer,answers:it.answers,alternatives:it.alts,model:it.model,partnerReply:it.reply,strict:!!it.strict,exact:!!it.exact,free:!!it.free,fixedModel:!!it.fixedModel}).slice(0,900),role:rol?.title||'',objective:rol?.objective||''};
  }
  function feedback(r){
   if(!r||r.verdict==='not_applicable')return '';

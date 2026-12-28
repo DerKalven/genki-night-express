@@ -1,0 +1,23 @@
+/* Unit 3–4 diagrams and picture cards, matched to the existing Night Express palette. */
+.u34Ref{margin:16px 0;padding:14px;border:1px solid #5d83ad;background:#102746;border-radius:3px;color:#ecf5ff}
+.u34Ref h3{margin:0 0 12px;font-size:1rem;color:#a5e4f6;text-transform:uppercase;letter-spacing:.04em}
+.u34Cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:8px}
+.u34Card{margin:0;background:#18375c;border:1px solid #547895;overflow:hidden;min-width:0}
+.u34Card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.u34Card figcaption{padding:8px;display:grid;gap:3px;line-height:1.25;font-size:.88rem;color:#f6f7fc}
+.u34Card small{color:#a8d7e6;font-size:.78rem}
+.u34Single{max-width:300px;margin:10px 0}
+.u34Map{display:grid;gap:5px;padding:10px;background:repeating-linear-gradient(0deg,#0e2546 0px,#0e2546 24px,#193754 25px);border:1px solid #6c8ba3}
+.u34MapRow{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:5px}
+.u34Cell{display:grid;place-items:center;text-align:center;min-height:54px;padding:5px 2px;background:#285176;border:1px solid #8bc4dc;color:#e9fcff;overflow-wrap:anywhere;font-size:clamp(.7rem,2vw,.94rem);line-height:1.2}
+.u34Cell.park{background:#244b47;border-color:#87beac}.u34Cell.blank{border-style:dashed;background:#152a3d;color:#6787a1}
+.u34Road{padding:8px;text-align:center;background:#263347;color:#b7cadb;border-top:2px dashed #d6c397;border-bottom:2px dashed #d6c397;font-size:.7rem;letter-spacing:.18em}
+.u34Room{position:relative;aspect-ratio:1.55;background:linear-gradient(180deg,#1a3956 0 57%,#22314f 57% 100%);border:1px solid #7590b1;min-height:240px}
+.u34Obj{position:absolute;left:var(--x);top:var(--y);width:var(--w);min-height:23px;padding:4px 2px;background:#1b4a73;border:1px solid #7abbd3;box-sizing:border-box;color:#fff;text-align:center;font-size:clamp(.65rem,2.1vw,1rem);z-index:2;line-height:1.2}
+.u34Obj.tv,.u34Obj.chair,.u34Obj.desk,.u34Obj.bag{background:#734e53;border:2px solid #cda398;min-height:45px;z-index:1}.u34Obj.tv{background:#202a3c;min-height:59px}.u34Obj.desk{min-height:72px;border-bottom:0;border-radius:2px}.u34Obj.bag{background:#30445f}
+.u34Town{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.u34Town div{min-height:67px;display:grid;place-items:center;align-content:center;gap:3px;text-align:center;background:#254568;border:1px solid #688aa6;padding:4px;font-size:.72rem}.u34Town b{font-size:1.55rem;color:#b8f0f9}
+.u34Party{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:linear-gradient(140deg,#252d50,#111e3a 56%,#52384a);padding:14px;border:1px solid #7d86ad}.u34Person{display:grid;justify-items:center;gap:4px;position:relative}.u34Face{width:52px;height:64px;background:#65819d;border:1px solid #aac7db;border-radius:48% 48% 39% 39%;position:relative}.u34Face:after{content:'';position:absolute;left:-14px;right:-14px;bottom:-13px;height:24px;border-radius:35% 35% 0 0;background:#385a7c}.u34Face.glasses:before{content:'▭▭';position:absolute;color:#10233c;top:23px;left:6px;z-index:1}.u34Person b{z-index:1;background:#9ce4f1;color:#15344c;border-radius:50%;width:23px;line-height:23px;text-align:center}.u34Person small{font-size:.68rem}
+.u34Building{max-width:360px;margin:auto;border:2px solid #8cc5d4;padding:6px;background:#18304e;display:grid;gap:5px}.u34Building div{padding:12px;display:grid;grid-template-columns:44px 1fr;background:#285273;color:#f2f7fc}.u34Building b{color:#a5e4f6}
+.u34Mini{height:110px;position:relative;background:#132c48;border:1px solid #6a9ab5;margin:12px 0;max-width:260px}.u34Paper,.u34Umbrella,.u34Desk,.u34Bag{position:absolute;padding:8px;border:1px solid #aac7db;background:#416386;color:white;text-align:center}.u34Paper.lower{left:23%;top:35%;width:56%;height:55%;background:#8b4e52}.u34Paper.upper{left:31%;top:10%;width:53%;height:49%;background:#d8d1b7;color:#24364e}.u34Umbrella{top:9%;left:29%;width:45%;background:#345e7e}.u34Desk{left:10%;top:43%;width:80%;height:48%;background:#774f46}.u34Bag{left:24%;top:22%;width:54%;height:70%;background:#5b456e}.u34Bag span{display:block;background:#24769c;border:1px solid #a8d6e6;padding:3px}
+.u34Food{padding:8px;color:#d9f1fc;background:#1c395c}
+@media(max-width:480px){.u34Ref{padding:9px}.u34Map{padding:4px;gap:4px}.u34MapRow{gap:3px}.u34Cell{min-height:47px;font-size:.68rem}.u34Town{grid-template-columns:repeat(3,1fr)}.u34Room{min-height:220px}.u34Cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
