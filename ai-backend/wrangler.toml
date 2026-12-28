@@ -1,0 +1,5 @@
+name = "genki-night-express-ai"
+main = "worker.js"
+compatibility_date = "2026-12-27"
+workers_dev = true
+# Add GEMINI_API_KEY and NIGHT_EXPRESS_TOKEN with Cloudflare Secrets.

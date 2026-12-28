@@ -342,7 +342,7 @@ let slot=$('#audioSlot');if(slot){player.controls=true;slot.append(player)}playe
 finally{if(b?.isConnected&&label){b.innerHTML=label;b.disabled=false}}
 }
 function modal(title,content){sheet.innerHTML='<div class=bt><h2>'+title+'</h2>'+btn('close',ic('close'),'bare','Close')+'</div>'+content;if(!sheet.open)sheet.showModal()}
-function settings(){modal('Study settings','<p class=editionTag>GENKI Mobile 2.2</p>'+['furigana','large'].map((k,i)=>'<label class=line><strong>'+['Show furigana','Larger Japanese text'][i]+'</strong><input data-pref="'+k+'" type=checkbox '+(state[k]?'checked':'')+'></label>').join('')+'<h3>Offline study</h3><p>'+(offline?'Lesson files saved for offline study. External videos still need internet.':'Open this unit online to cache the lesson. External videos need internet.')+'</p><h3>Progress backup</h3><p>This backup covers Unit '+U+' in this browser. Save a backup to Files or Google Drive to transfer it. Audio files stay on this device.</p><div class=actions>'+btn('export','Export','secondary')+'<label class="secondary file">Import<input type=file id=import accept=".json,application/json"></label></div>')}
+function settings(){modal('Study settings','<p class=editionTag>GENKI Mobile 2.2</p>'+['furigana','large'].map((k,i)=>'<label class=line><strong>'+['Show furigana','Larger Japanese text'][i]+'</strong><input data-pref="'+k+'" type=checkbox '+(state[k]?'checked':'')+'></label>').join('')+''+(aiEnabled()?'<h3>AI tutor</h3>'+btn('aiSettings','Connect Gemini','secondary'):'')+'<h3>Offline study</h3><p>'+(offline?'Lesson files saved for offline study. External videos still need internet.':'Open this unit online to cache the lesson. External videos need internet.')+'</p><h3>Progress backup</h3><p>This backup covers Unit '+U+' in this browser. Save a backup to Files or Google Drive to transfer it. Audio files stay on this device.</p><div class=actions>'+btn('export','Export','secondary')+'<label class="secondary file">Import<input type=file id=import accept=".json,application/json"></label></div>')}
 function backup(){let url=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='Genki-I-unit-'+U+'-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 function valid(s){
 let range=(n,max)=>Number.isInteger(n)&&n>=0&&n<max
@@ -360,6 +360,7 @@ document.addEventListener('click',async e=>{
 const b=e.target.closest('[data-a]');if(!b)return
 const [a,v]=b.dataset.a.split(':'),n=Number(v)
 if(skipTap&&e.detail&&screen==='terminal')return
+if(a.startsWith('ai')&&aiEnabled()){void aiAction(a,v,n);return}
 if(sourceAction(a,v,n))return
 if(a==='dialogue')return openScene(currentScene().i<dialogueCount?currentScene().i:0)
 if(a==='menu')return modal('GENKI I',unitTabs()+[['course','book','Course'],['listen','head','Listen'],['review','repeat','Review'],['notebook','cards','Vocabulary notebook'],['settings','settings','Study settings'],['progress','grid','My progress']].map(([key,icon,title])=>btn('menuGo:'+key,ic(icon)+'<span>'+title+'</span>'+ic('next',16),'linkrow')).join(''))
@@ -1450,7 +1451,7 @@ const sourceProgress=()=>{const keys=Object.entries(canonicalActivities[U]||{}).
 const sourceTabTitle=()=>sourceKinds.find(([k])=>k===sourceTab)?.[1]||'Activities'
 function sourceHomeLinks(){
  const [d,n]=sourceProgress()
- return '<section class="originalHome"><div class="bt"><h2>Original GENKI</h2><small>'+d+' / '+n+' activities completed</small></div><div class="sourceHomeGrid">'+[['sourceTab:dialogue','Dialogues','chat'],[U<=2?'sourceTab:vocab':'terminal','Vocabulary · '+deckCount,'cards'],...(U<=2?[['sourceTab:grammar','Grammar','book']]:[]),['sourceTab:text','Textbook','book'],['sourceTab:work','Workbook','checklist'],['sourceTab:read','Reading & writing','kana'],['sourceTab:write','Workbook writing','kana']].map(([a,t,i])=>btn(a,ic(i,20)+'<strong>'+t+'</strong>'+ic('next',15),'sourceLink')).join('')+'</div>'+btn('adaptedPractice','Night Express · Extra practice','plain')+'</section>'
+ return '<section class="originalHome"><div class="bt"><h2>Original GENKI</h2><small>'+d+' / '+n+' activities completed</small></div><div class="sourceHomeGrid">'+[['sourceTab:dialogue','Dialogues','chat'],[U<=2?'sourceTab:vocab':'terminal','Vocabulary · '+deckCount,'cards'],...(U<=2?[['sourceTab:grammar','Grammar','book']]:[]),['sourceTab:text','Textbook','book'],['sourceTab:work','Workbook','checklist'],['sourceTab:read','Reading & writing','kana'],['sourceTab:write','Workbook writing','kana']].map(([a,t,i])=>btn(a,ic(i,20)+'<strong>'+t+'</strong>'+ic('next',15),'sourceLink')).join('')+'</div>'+(aiEnabled()?'<div class=aiHomeNote>'+btn('aiSettings','AI tutor · 先生','aiButton')+'</div>':'')+btn('adaptedPractice','Night Express · Extra practice','plain')+'</section>'
 }
 function sourceIndex(){
  const [d,n]=sourceProgress(),list=pageList()
@@ -1504,6 +1505,7 @@ function natItem(it,i,rec){
  if(it.reply){body+='<div class=nativePartner>'+btn('nativeReply:'+i,r.reveal?'Hide partner response':'Ask partner','secondary')+(r.reveal?'<p>'+natText(it.reply)+'</p>':'')+'</div>'}
  if(it.model&&!it.read){body+='<details class=nativeModel><summary>Compare with a model response</summary><p>'+natText(it.model)+'</p></details>'}
  if(st==='incorrect'&&!it.game){body+='<div class=nativeFeedback role=status>Review your answer. '+(it.answer||it.answers?btn('nativeReveal:'+i,r.show?'Hide suggested answer':'Show suggested answer','plain'):'')+(r.show?'<p>'+natText(it.answers?.join(' / ')||it.answer)+'</p>':'')+'</div>'}
+ if(aiEnabled())body+=nightAI.buttons(sourceGroup(),it,i,r,btn)
  return '<article class=nativeItem id="nativeItem'+i+'">'+head+(it.clock?natClock(it.clock):'')+(it.digital?u1Views.digital(it.digital):'')+(it.stroke?u1Views.stroke(it.prompt):'')+(it.kanaBoxes?u1Views.boxes(it.kanaBoxes):'')+(U===2?u2Views.grid(it.pictures)+u2Views.positions(it.positions):'')+natScene(it.scene)+(it.visual?'<div class=nativeVisual>'+natText(it.visual)+'</div>':'')+body+'</article>'
 }
 function sourceSheet(){
@@ -1566,6 +1568,103 @@ function initNativePads(){
   c.addEventListener('pointermove',e=>{if(drawing){ink.at(-1).push(point(e));paint()}})
   const end=()=>{if(drawing){drawing=false;save()}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);paint()
  })
+}
+
+// Gemini integration — Units 1–2. Original exercises and local progress remain independent.
+let aiActive=null,aiPending=false,aiSequence=0;
+const aiEnabled=()=>U<=2;
+const aiModalOpen=()=>sheet.open&&!!sheet.querySelector('#aiModalRoot');
+const aiModal=(title,markup)=>modal(title,'<div id=aiModalRoot>'+markup+'</div>');
+function aiSettings(notice=''){
+ aiActive=null;
+ aiModal('AI tutor · 先生',nightAI.settingsMarkup(btn,notice)+((state.aiMistakes||[]).length?'<details class=u1Example><summary>Recent AI corrections · '+state.aiMistakes.length+'</summary>'+state.aiMistakes.slice(-8).reverse().map(x=>'<div class=aiFeedback><small>'+esc(x.title)+'</small><p lang=ja>'+nightAI.html(x.answer)+'</p>'+nightAI.feedback(x.result)+'</div>').join('')+'</details>':''));
+}
+function aiRemember(title,answer,result){
+ if(!['revise','partial'].includes(result.verdict))return;state.aiMistakes??=[];state.aiMistakes.push({title:String(title).slice(0,180),answer:String(answer).slice(0,700),result});state.aiMistakes=state.aiMistakes.slice(-30);
+}
+function aiRenderWorksheet(ctx){if(screen==='sourceSheet'&&sourceKey()===ctx.key){const y=window.scrollY;render();window.scrollTo(0,y)}}
+function aiContext(i){const g=sourceGroup(),it=g?.items[i];if(!it)return null;const r=getRec()[i]??={};return {g,it,r,i,key:sourceKey()}}
+function aiChatState(ctx){
+ const x=ctx.r.aiChat;if(x&&Array.isArray(x.messages)&&['study','conversation'].includes(x.style))return x;
+ const rol=nightAI.role(ctx.g,ctx.it);
+ const chat={style:'study',swap:false,messages:[{role:'assistant',text:rol.opener,translation:''}],complete:false,review:null};ctx.r.aiChat=chat;save();return chat;
+}
+function aiChatView(ctx,notice=''){
+ const chat=aiChatState(ctx),rol=nightAI.role(ctx.g,ctx.it,chat.swap);if(!rol)return;
+ aiActive=ctx;const last=chat.messages.filter(m=>m.role==='user').length,maxed=last>=10,done=chat.complete;
+ const messages=chat.messages.map(m=>'<div class="aiMessage '+(m.role==='user'?'user':'assistant')+'"><span>'+esc(m.role==='user'?'YOU':rol.title.toUpperCase())+'</span><div lang=ja>'+nightAI.html(m.text)+'</div>'+(m.translation?'<details><summary>English</summary>'+nightAI.html(m.translation)+'</details>':'')+'</div>'+(m.feedback?nightAI.feedback(m.feedback):'')).join('');
+ aiModal(rol.title+' · 会話','<section class=aiChat><div class=aiChatHeader><strong>'+esc(ctx.g.name)+'</strong><div>'+nightAI.html(ctx.it.prompt)+'</div><small>'+nightAI.html(ctx.g.note||'Practise this original exercise in Japanese.')+'</small></div>'+
+ '<div class=aiChatTools>'+btn('aiMode:0','Study','secondary').replace('<button ','<button aria-pressed="'+(chat.style==='study')+'" ')+btn('aiMode:1','Conversation','secondary').replace('<button ','<button aria-pressed="'+(chat.style==='conversation')+'" ')+(rol.swappable?btn('aiSwap','Switch roles','secondary'):'')+btn('aiReset','Restart','plain')+'</div>'+
+ '<p class=aiChatHelp>'+(chat.style==='study'?'Corrections after each turn.':'Talk naturally; corrections appear when you finish.')+' · '+last+'/10 turns</p><div class=aiMessages id=aiMessageList aria-live=polite>'+messages+'</div>'+
+ (notice?'<div class=aiNotice role=status>'+nightAI.html(notice)+'</div>':'')+(chat.review?nightAI.feedback(chat.review):'')+
+ (!done&&!maxed?'<div class=aiChatEntry><textarea id=aiChatInput rows=2 lang=ja placeholder="Type your Japanese response…" '+(aiPending?'disabled':'')+'></textarea>'+btn('aiSend',aiPending?'Waiting…':'Send','primary').replace('<button ','<button '+(aiPending?'disabled ':'') )+'</div>':'<p class=aiChatHelp>'+(done?'Your partner has completed this conversation.':'Turn limit reached.')+' Record what you discovered in the original worksheet.</p>')+
+ '<div class=aiChatTools>'+(last?btn('aiReview','Finish & review','secondary').replace('<button ','<button '+(aiPending?'disabled ':'') ):'')+btn('aiReturn','Return to worksheet','plain')+'</div></section>');
+ const list=sheet.querySelector('#aiMessageList');if(list)list.scrollTop=list.scrollHeight;
+}
+async function aiAction(a,v,n){
+ if(!aiEnabled())return;
+ if(a==='aiSettings'){aiSettings();return}
+ if(a==='aiForget'){if(aiPending)return;nightAI.forget();aiSettings('Disconnected. Your Gemini key remains in Cloudflare.');return}
+ if(a==='aiConnect'){
+  if(aiPending)return;
+  try{
+   nightAI.set(sheet.querySelector('#aiWorkerURL')?.value,sheet.querySelector('#aiAccessToken')?.value);
+   aiPending=true;aiSettings('Testing Gemini… One small test request is being sent.');
+   await nightAI.call({mode:'probe'});
+   if(aiModalOpen()&&!aiActive)aiSettings('Connected successfully. Gemini is ready.');
+  }catch(e){if(aiModalOpen()&&!aiActive)aiSettings(String(e.message||e))}finally{aiPending=false}
+  return
+ }
+ if(a==='aiGrade'){
+  const ctx=aiContext(n);if(!ctx||!nightAI.openCheck(ctx.it))return;
+  if(!nightAI.config().connected){aiSettings('Connect the AI tutor first, then return to your worksheet.');return}
+  const answer=nightAI.answer(ctx.it,ctx.r);if(!answer.trim()){toast('Enter your answer first.');return}
+  if(aiPending)return;aiPending=true;const seq=++aiSequence;aiActive=ctx;
+  aiModal('AI teacher · 先生','<div class=aiNotice role=status>Reviewing your answer…</div>');
+  try{
+   const result=await nightAI.call({mode:'grade',unit:U,exercise:nightAI.context(ctx.g,ctx.it),answer});
+   ctx.r.aiGrade={answer,result};aiRemember(ctx.g.name,answer,result);save();aiRenderWorksheet(ctx);
+   if(seq===aiSequence&&aiModalOpen()&&aiActive===ctx)aiModal('AI teacher · 先生',nightAI.feedback(result)+btn('aiReturn','Return to worksheet','secondary'));
+  }catch(e){if(seq===aiSequence&&aiModalOpen()&&aiActive===ctx)aiModal('AI teacher · 先生','<div class=aiNotice>'+nightAI.html(e.message||e)+'</div>'+btn('aiReturn','Return to worksheet','secondary'))}
+  finally{aiPending=false}
+  return
+ }
+ if(a==='aiRole'){
+  const ctx=aiContext(n);if(!ctx||!nightAI.role(ctx.g,ctx.it))return;
+  if(!nightAI.config().connected){aiSettings('Connect the AI tutor first, then return to your worksheet.');return}
+  if(aiPending)return;aiChatView(ctx);return
+ }
+ if(a==='aiReturn'){aiActive=null;aiSequence++;sheet.close();return}
+ const ctx=aiActive;if(!ctx||!nightAI.role(ctx.g,ctx.it)||!aiModalOpen()||aiPending)return;
+ const chat=aiChatState(ctx);
+ if(a==='aiMode'){chat.style=n===1?'conversation':'study';save();aiChatView(ctx);return}
+ if(a==='aiReset'||a==='aiSwap'){
+  if(chat.messages.some(m=>m.role==='user')&&!confirm('Start a new conversation? The current role-play transcript will be replaced.'))return;
+  if(a==='aiSwap'&&!nightAI.role(ctx.g,ctx.it).swappable)return;
+  const swap=a==='aiSwap'?!chat.swap:chat.swap,rol=nightAI.role(ctx.g,ctx.it,swap);
+  ctx.r.aiChat={style:chat.style,swap,messages:[{role:'assistant',text:rol.opener,translation:''}],complete:false,review:null};save();aiChatView(ctx);return
+ }
+ if(a==='aiSend'){
+  const answer=String(sheet.querySelector('#aiChatInput')?.value||'').trim().slice(0,700);if(!answer){toast('Type your response in Japanese.');return}
+  if(chat.complete||chat.messages.filter(m=>m.role==='user').length>=10)return;
+  const history=chat.messages.map(({role,text})=>({role,text})),rol=nightAI.role(ctx.g,ctx.it,chat.swap);
+  chat.messages.push({role:'user',text:answer});aiPending=true;aiChatView(ctx,'Your partner is thinking…');
+  let error='';try{
+   const result=await nightAI.call({mode:'role',unit:U,style:chat.style,exercise:nightAI.context(ctx.g,ctx.it,rol),answer,history});
+   chat.messages.push({role:'assistant',text:result.reply,translation:result.translation,feedback:chat.style==='study'?result:null});chat.complete=result.complete;chat.review=null;
+   if(chat.style==='study')aiRemember(ctx.g.name,answer,result);save();
+  }catch(e){chat.messages.pop();error=String(e.message||e)}
+  finally{aiPending=false;if(aiModalOpen()&&aiActive===ctx){aiChatView(ctx,error);if(error){const input=sheet.querySelector('#aiChatInput');if(input)input.value=answer}}}
+  return
+ }
+ if(a==='aiReview'){
+  if(!chat.messages.some(m=>m.role==='user'))return;
+  aiPending=true;aiChatView(ctx,'Preparing conversation feedback…');let error='';
+  try{
+   const result=await nightAI.call({mode:'review',unit:U,style:chat.style,exercise:nightAI.context(ctx.g,ctx.it,nightAI.role(ctx.g,ctx.it,chat.swap)),history:chat.messages.map(({role,text})=>({role,text}))});
+   chat.review=result;chat.complete=true;aiRemember(ctx.g.name,chat.messages.filter(m=>m.role==='user').map(m=>m.text).join('\n'),result);save()
+  }catch(e){error=String(e.message||e)}finally{aiPending=false;if(aiModalOpen()&&aiActive===ctx)aiChatView(ctx,error)}
+ }
 }
 
 initSrs()

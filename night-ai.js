@@ -1,0 +1,81 @@
+// Night Express private Gemini client. The API key never lives in the browser.
+const nightAI=(()=>{
+ const E='genki.ai.endpoint.v1',T='genki.ai.session.v1';
+ let endpoint='',token='';
+ try{endpoint=localStorage.getItem(E)||''}catch{}try{token=sessionStorage.getItem(T)||''}catch{}
+ const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const html=x=>safe(x).replace(/\n/g,'<br>');
+ const clean=x=>{try{const u=new URL(String(x).trim());if(u.protocol!=='https:'||!u.hostname.endsWith('.workers.dev')||u.username||u.password||u.port||u.search||u.hash||!['','/','/v1/tutor','/v1/tutor/'].includes(u.pathname))return '';return u.origin}catch{return ''}};
+ endpoint=clean(endpoint);
+ const config=()=>({endpoint,connected:!!(endpoint&&token)});
+ function set(url,access){
+  const e=clean(url);if(!e)throw Error('Enter your HTTPS Worker URL ending in .workers.dev.');
+  const t=String(access||((endpoint===e)?token:'')).trim();if(t.length<24||t.length>256)throw Error('Enter the separate Night Express access token (at least 24 characters).');
+  endpoint=e;token=t;try{localStorage.setItem(E,e)}catch{}try{sessionStorage.setItem(T,t)}catch{}
+ }
+ function forget(){endpoint='';token='';try{localStorage.removeItem(E)}catch{}try{sessionStorage.removeItem(T)}catch{}}
+ let busy=false;
+ async function call(body){
+  if(!config().connected)throw Error('Connect your personal AI Worker first.');
+  if(busy)throw Error('Wait for the current Gemini request.');
+  busy=true;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),32000);
+  try{
+   const response=await fetch(endpoint+'/v1/tutor',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(body),signal:controller.signal,redirect:'error',cache:'no-store',credentials:'omit'});
+   let data;try{data=await response.json()}catch{throw Error('Worker did not return JSON. Check that the supplied Worker code is deployed.')}
+   if(!response.ok||!data.ok)throw Error(data.error||'AI request failed.');
+   const r=data.result;if(!r||!['correct','revise','partial','unassessable','not_applicable'].includes(r.verdict)||typeof r.complete!=='boolean')throw Error('Gemini returned an invalid result.');
+   for(const k of ['corrected','explanation','hint','reply','translation'])if(typeof r[k]!=='string')throw Error('Gemini returned an invalid result.');
+   return r;
+  }catch(e){if(e.name==='AbortError')throw Error('Gemini took too long. Try again.');if(e instanceof TypeError)throw Error('Cannot connect to your Worker. Check internet, URL and deployment.');throw e}
+  finally{clearTimeout(timer);busy=false}
+ }
+ const openCheck=it=>!!it&&!it.draw&&!it.read&&!it.game&&!it.opts&&!it.audio&&!!(it.free||it.fields&&!it.answers||!it.answer&&!it.answers);
+ const roles={
+ tintro:['Classmate','Listen to the learner’s introduction and ask brief follow-up questions about name, nationality, school year and age.','こんにちは。'],
+ t1iiiD:['Classmate','Answer questions about a fictional school and major.','こんにちは。'],
+ t1ivB:['Classmate','Answer a telephone-number interview with a clearly fictional number.','こんにちは。'],
+ t1vB:['Classmate','Answer the time question using the specific source exercise clock.','こんにちは。'],
+ t1viA:['Classmate','Answer fictional profile interview questions; the student records the requested details.','こんにちは。'],
+ t1viB:['New classmate','Meet the learner for the first time and introduce yourself following Unit 1.','はじめまして。'],
+ w4ii:['Classmate','Give a clearly fictional phone number only when asked.','こんにちは。'],
+ t2gapA:['Student with Card B','Use the exact fixed price when asked for the corresponding item.','どうぞ。'],
+ t2gapB:['Student with Card A','Use the exact fixed price when asked for the corresponding item.','どうぞ。'],
+ t2class:['Classmate','Answer what a classroom object is using これ、それ、あれ.','はい。'],
+ t2fleaA:['Student with Card B','Respond with the fixed price, or finish the purchase if that is the task.','いらっしゃいませ。'],
+ t2fleaB:['Student with Card A','Respond with the fixed price, or finish the purchase if that is the task.','いらっしゃいませ。'],
+ t2partner:['Classmate','Answer prices of fictional possessions.','はい。'],
+ t2own1:['Classmate with owner chart','Provide the exact fixed owner response only after the learner asks whose item it is.','はい。'],
+ t2box:['Classmate','Play a fictional owner and respond using だれの or じゃないです.','はい。'],
+ t2yesno:['Classmate','Respond to yes/no questions with an imaginary beginner-level profile.','こんにちは。'],
+ t2shop:['Shop attendant','Respond to the learner as customer; answer prices and finish the purchase.','いらっしゃいませ。','Customer','Ask the learner as shop attendant about prices and purchase an item.','すみません。これは いくらですか。'],
+ t2menu:['Waiter','Take the learner’s order from the supplied menu and respond politely.','いらっしゃいませ。','Customer','Ask the learner as waiter about the menu and order food.','すみません。これは なんですか。'],
+ t2photos:['Classmate','Answer questions about a fictional photo: identity, nationality, occupation or school.','はい。'],
+ t2survey:['Classmate','Answer with a fictional profile; the learner should report a shared characteristic using も.','こんにちは。']
+ };
+ function role(g,it,swap=false){
+  if(!g||!it||it.audio||it.draw||it.read||it.opts||it.game)return null;
+  const x=roles[g.id];if(x){const k=swap&&x.length>=6?3:0;return {title:x[k],objective:x[k+1],opener:x[k+2],swappable:x.length>=6}}
+  if(it.reply)return {title:'Study partner',objective:'Use the fixed partner reply only after the appropriate question.',opener:'はい。',swappable:false};
+  return null
+ }
+ const answer=(it,r)=>it.fields?it.fields.map((f,j)=>[f,String(r.values?.[j]||'').trim()]).filter(([,v])=>v).map(([f,v])=>f+': '+v).join('\n'):String(r.value||'').trim();
+ function context(g,it,rol){
+  const ref={},cue={};
+  for(const k of ['example','chart','table','tables','scene','board','positions','diagram','world','clockBoard'])if(g[k])ref[k]=g[k];
+  for(const k of ['clock','digital','visual','scene','positions','pictures','fields','hint','ask','reply'])if(it[k])cue[k]=it[k];
+  return {title:g.name,prompt:String(it.prompt||g.name),instructions:g.note||'',sourceContext:JSON.stringify({cue,reference:ref}).slice(0,3000),expected:JSON.stringify({answer:it.answer,answers:it.answers,alternatives:it.alts,model:it.model,partnerReply:it.reply}).slice(0,900),role:rol?.title||'',objective:rol?.objective||''};
+ }
+ function feedback(r){
+  if(!r||r.verdict==='not_applicable')return '';
+  const names={correct:'Correct',revise:'Needs revision',partial:'Partly correct',unassessable:'Not enough information'};
+  return '<section class="aiFeedback '+safe(r.verdict)+'"><strong>AI teacher · '+safe(names[r.verdict]||'Review')+'</strong>'+(r.corrected?'<div class=aiCorrected lang=ja>'+html(r.corrected)+'</div>':'')+(r.explanation?'<p>'+html(r.explanation)+'</p>':'')+(r.hint?'<p><b>Hint:</b> '+html(r.hint)+'</p>':'')+'<small>Gemini feedback · check your textbook if unsure.</small></section>';
+ }
+ function buttons(g,it,i,r,btn){
+  const grade=openCheck(it),partner=role(g,it);if(!grade&&!partner)return '';
+  const current=answer(it,r);return '<div class=aiItemTools>'+(grade?btn('aiGrade:'+i,'AI check · 先生','aiButton'):'')+(partner?btn('aiRole:'+i,'Practise with AI · 会話','aiButton aiPartnerButton'):'')+'</div>'+(grade&&r.aiGrade?.answer===current?feedback(r.aiGrade.result):'');
+ }
+ function settingsMarkup(btn,notice=''){
+  return '<div class=aiConnection><p>Connect your private Cloudflare Worker. Your Gemini API key stays in Cloudflare, never in this app.</p><label class=sourceField><span>Worker URL</span><input id=aiWorkerURL type=url autocomplete=off placeholder="https://genki-night-express-ai.example.workers.dev" value="'+safe(endpoint)+'"></label><label class=sourceField><span>Night Express access token (not the Gemini API key)</span><input id=aiAccessToken type=password autocomplete=off placeholder="'+(token?'Token saved for this tab':'Your separate private access token')+'"></label><div class=aiNotice>'+html(notice||(config().connected?'Connection details saved for this tab. Test to verify.':'Not connected. Regular exercises work without AI.'))+'</div><div class=aiItemTools>'+btn('aiConnect','Save & test connection','primary')+btn('aiForget','Disconnect','secondary')+'</div><small>Only the selected exercise and responses are sent to Gemini. The free tier may use submitted content to improve Google products. Use fictional names and phone numbers. AI requires internet.</small></div>';
+ }
+ return {config,set,forget,call,openCheck,role,answer,context,feedback,buttons,settingsMarkup,safe,html};
+})();
