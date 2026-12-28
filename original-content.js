@@ -325,7 +325,60 @@ Lサイズ（エルサイズ）||size L
 だいじょうぶ|大丈夫|It’s okay.; Not to worry.; Everything is under control.
 とても||very
 どんな||what kind of …
-～まい|～枚|[counter for flat objects]`
+～まい|～枚|[counter for flat objects]`,
+`#Nouns
+かんじ|漢字|kanji; Chinese character
+きょうかしょ|教科書|textbook
+ページ||page
+つぎ|次|next
+おかね|お金|money
+にもつ|荷物|baggage
+パソコン||personal computer
+シャワー||shower
+エアコン||air conditioner
+でんき|電気|electricity; light
+まど|窓|window
+でんしゃ|電車|train
+くに|国|country; place of origin
+こんしゅう|今週|this week
+らいしゅう|来週|next week
+らいねん|来年|next year
+よる|夜|night
+#な-adjective
+たいへん（な）|大変|tough (situation)
+#U-verbs
+あそぶ|遊ぶ|to play; to spend time pleasantly
+いそぐ|急ぐ|to hurry
+かえす|返す|to return (a thing) (person に thing を)
+けす|消す|to turn off; to erase (～を)
+しぬ|死ぬ|to die
+すわる|座る|to sit down (seat に)
+たつ|立つ|to stand up
+たばこをすう|たばこを吸う|to smoke
+つかう|使う|to use (～を)
+てつだう|手伝う|to help (person/task を)
+はいる|入る|to enter (～に)
+もつ|持つ|to carry; to hold (～を)
+やすむ|休む|(1) to be absent (from …) (～を); (2) to rest
+#Ru-verbs
+あける|開ける|to open (something) (～を)
+しめる|閉める|to close (something) (～を)
+おしえる|教える|to teach; to instruct (person に thing を)
+わすれる|忘れる|to forget; to leave behind (～を)
+おりる|降りる|to get off (～を)
+かりる|借りる|to borrow (person に thing を)
+シャワーをあびる|シャワーを浴びる|to take a shower
+つける||to turn on (～を)
+#Irregular Verbs
+でんわする|電話する|to call (～に)
+つれてくる|連れてくる|to bring (a person) (～を)
+もってくる|持ってくる|to bring (a thing) (～を)
+#Adverbs and Other Expressions
+あとで|後で|later on
+すぐ||right away
+ゆっくり||slowly; leisurely; unhurriedly
+けっこうです|結構です|That would be fine.; That wouldn’t be necessary.
+ほんとうですか|本当ですか|Really?`
 ];
 const originalVocab=originalVocabText.map(block=>{
  let category='';return block.trim().split('\n').flatMap(row=>{
@@ -424,15 +477,38 @@ const originalDialogues=[
 たけし~ありがとう。~Thank you.
 ロバート~たけしさんのデートはどうでしたか。~How was your date, Takeshi?
 たけし~……~. . .`
+],
+[
+`山下先生~ロバートさん、{次|つぎ}のページを{読|よ}んでください。~Robert, please read the next page.
+ロバート~……~…
+山下先生~ロバートさん、{起|お}きてください。クラスで{寝|ね}てはいけませんよ。~Robert, please wake up. You cannot sleep in the class.
+ロバート~{先生|せんせい}、{教科書|きょうかしょ}を{忘|わす}れました。~Mr. Yamashita, I forgot to bring the textbook.
+山下先生~{教科書|きょうかしょ}を{持|も}ってきてくださいね。{毎日|まいにち}{使|つか}いますから。~Please bring your textbook with you. We use it every day.
+ロバート~はい、すみません。~I understand. I’m sorry.`,
+`ソラ~ロバートさん、{今日|きょう}は{大変|たいへん}でしたね。~Robert, you had a hard time today.
+ロバート~ええ。{後|あと}でソラさんのノートを{借|か}りてもいいですか。~Yes. May I borrow your notebook later, Sora?
+ソラ~いいですよ。~Yes.
+ロバート~ありがとう。すぐ{返|かえ}します。~Thank you. I’ll return it soon.
+ソラ~ロバートさん、あしたテストがありますよ。~Robert, we will have a test tomorrow.
+ロバート~えっ。{本当|ほんとう}ですか。~Really?
+ソラ~ええ。ロバートさん、{金曜日|きんようび}に{休|やす}みましたからね。~Yes. You were absent from the class last Friday. (That’s why you didn’t know about it.)
+ロバート~じゃあ、{今日|きょう}は{家|いえ}に{帰|かえ}って、{勉強|べんきょう}します。~Well then, I’ll go home and study today.`,
+`おばあさん~あの、すみません。このバスはさくら{病院|びょういん}へ{行|い}きますか。~Excuse me. Does this bus go to Sakura Hospital?
+ロバート~ええ、{行|い}きますよ。……あの、どうぞ{座|すわ}ってください。~Yes, it does. . . . Well, take this seat, please.
+おばあさん~いいえ、けっこうです。すぐ{降|お}りますから。~No, thank you. I’ll get off soon.
+ロバート~そうですか。じゃあ、{荷物|にもつ}を{持|も}ちましょうか。~Is that so? Then, shall I hold your bag for you?
+おばあさん~あ、どうもすみません。~Thank you.`
 ]
 ].map(unit=>unit.map(s=>s.split('\n').map(l=>l.split('~'))));
 
 // Keep the existing deck indices stable, so old bookmarks, SRS entries and
 // extra-practice questions remain valid. SourceDeck holds the PDF ordering.
 const sourceDeck=[], sourceCardMeta=new Map()
-const srcUnit=activeUnit<=5?activeUnit:0
+const srcUnit=activeUnit<=6?activeUnit:0
 const srcNormalize=s=>s.normalize('NFKC').replace(/\(.*?\)|（.*?）|[～~]|[＋+]negative|\s/g,'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96))
 const sourceExamples={
+"エアコン":[["エアコンをつけてください。","Turn on the air conditioner, please."],["エアコンを消してもいいですか。","May I turn it off?"],["エアコンがあります。","There is an air conditioner."]],"くに":[["国はどこですか。","What country are you from?"],["私の国は暑いです。","My country is hot."],["来年、国に帰ります。","I will return next year."]],"たばこをすう":[["ここでたばこを吸ってはいけません。","No smoking here."],["父はたばこを吸いません。","My father does not smoke."],["たばこを吸ってもいいですか。","May I smoke?"]],"シャワーをあびる":[["朝シャワーを浴びます。","I shower in the morning."],["シャワーを浴びて、寝ます。","I shower and sleep."],["シャワーを浴びてもいいですか。","May I shower?"]],"でんわする":[["あした電話します。","I’ll call tomorrow."],["母に電話しました。","I called my mother."],["後で電話してください。","Please call later."]],"けっこうです":[["いいえ、結構です。","No, thank you."],["お茶は結構です。","I don't need tea."],["はい、結構です。","Yes, that will be fine."]],
+
  '～じかん':[['二時間勉強しました。','I studied for two hours.'],['一時間待ちました。','I waited for an hour.'],['八時間寝ました。','I slept for eight hours.']],
  '～ぐらい':[['二時間ぐらい待ちました。','I waited for about two hours.'],['毎日一時間ぐらい勉強します。','I study for about an hour every day.'],['七時間ぐらい寝ました。','I slept for about seven hours.']],
  '～と':[['友だちと映画を見ました。','I saw a movie with a friend.'],['本屋とお寺に行きました。','I went to a bookstore and a temple.'],['母とご飯を食べました。','I ate a meal with my mother.']],
@@ -474,7 +550,7 @@ if(srcUnit){
  const used=new Set()
  for(const v of originalVocab[srcUnit-1]){
   const lookup=srcNormalize(v.kana==='Lサイズ（エルサイズ）'?'エルサイズ':v.kana)
-  let i=srcUnit===5&&v.kanji?words.findIndex((w,n)=>!used.has(n)&&srcNormalize(w[0])===srcNormalize(v.kanji)):-1; if(i<0)i=words.findIndex((w,n)=>!used.has(n)&&(srcNormalize(w[1])===lookup||(srcUnit===5?srcNormalize(w[0])===lookup:w[0]===v.kanji)||(v.kana==='Tシャツ'&&w[0]==='Tシャツ')))
+  let i=srcUnit>=5&&v.kanji?words.findIndex((w,n)=>!used.has(n)&&srcNormalize(w[0])===srcNormalize(v.kanji)):-1; if(i<0)i=words.findIndex((w,n)=>!used.has(n)&&(srcNormalize(w[1])===lookup||(srcUnit>=5?srcNormalize(w[0])===lookup:w[0]===v.kanji)||(v.kana==='Tシャツ'&&w[0]==='Tシャツ')))
   if(i<0){
    let head=v.kanji||v.kana,examples=contextualExamples(v)
    i=words.length;words.push([head,v.kana,v.meaning,...(examples[0]||['',''])])

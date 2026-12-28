@@ -33,6 +33,30 @@ const nightAI=(()=>{
  // Unkeyed listening items cannot be evaluated without the original recording.
  const openCheck=it=>!!it&&!it.draw&&!it.read&&!it.game&&!it.opts&&!it.pictureChoices&&!it.sceneChoices&&(!it.audio||it.answer!=null||Array.isArray(it.answers));
  const roles={
+t5presentD:["Classmate","Make an affirmative and negative statement using the adjective; ask the learner to do the same.","こんにちは。"],
+t5presentE:["Classmate","Ask the learner to describe the current item using an adjective.","こんにちは。"],
+t5pastD:["Classmate","Ask how the given activity was using past adjectives.","どうでしたか。"],
+t5nounC:["Classmate","Ask and answer what kind of person or place is indicated.","こんにちは。"],
+t5preferences:["Classmate","Give a consistent fictional preference for the current thing with 好き, 大好き, きらい or 大きらい.","こんにちは。"],
+t5donna:["Classmate","Answer the indicated preference question with a fictional preference and ask it back.","こんにちは。"],
+t5offer:["Friend","Respond to the learner’s follow-up suggestion using そうしましょう or propose an alternative.","こんにちは。"],
+t5rolesA:["Friend","Answer what kind of activity you like and respond to a joint invitation.","こんにちは。"],
+t5rolesB:["Shop attendant","Sell learner T-shirts; use 1,800 yen per shirt, ask size and number.","いらっしゃいませ。","Customer","Ask the learner, the shop attendant, about price, size and quantity, then buy T-shirts.","すみません、このTシャツはいくらですか。"],
+t5rolesC:["Classmate","Ask learner the current question about their trip and one relevant follow-up.","旅行はどうでしたか。"],
+t5nounB:["Classmate","Ask what the person is like using どんな; accept adjective plus noun consistent with cue.","こんにちは。"],
+t6reqC:["Classmate","Respond to polite request and describe the action you pretend to perform.","はい。"],
+t6joinC:["Classmate","Ask and answer what you did or will do at indicated time; use ～て to connect two actions, with appropriate tense.","こんにちは。"],
+t6permB:["Temple attendant or host","Play the person depicted. Respond to permission request with いいですよ or すみません、ちょっと…….","こんにちは。"],
+t6permC:["Teacher or friend","Play teacher or friend as specified. Respond naturally to permission request.","はい。"],
+t6banB:["Classmate","Answer the permission question with てもいいです or てはいけません; use a fictional policy where rules depend on location.","こんにちは。"],
+t6reasonB:["Classmate","Ask どうしてですか after learner states situation; respond to the reason and give your own reason if asked.","こんにちは。"],
+t6offerA:["Person needing help","Respond to offer with お願いします or 大丈夫です; interpret cue.","はい。"],
+t6offerB:["Friend","Play the person described in scenario; respond to suitable offer.","こんにちは。"],
+t6reviewA:["Student B","Follow role B in visual scenario. You cannot lend new car or textbook or share birthday cake; explain with から.","こんにちは。","Student A","Play student A according to prompt; ask learner for permission; respond to refusal and ask why.","こんにちは。"],
+u6directions:["Station attendant","Give beginner directions using source expressions and fictional route.","はい、どうぞ。"],
+u6g4:["Friend","Respond to permission request naturally.","はい。"],
+u6g7:["Friend","Respond to an offer of help.","はい。"],
+
  tintro:['Classmate','Listen to the learner’s introduction and ask brief follow-up questions about name, nationality, school year and age.','こんにちは。'],
  t1iiiD:['Classmate','Answer questions about a fictional school and major.','こんにちは。'],
  t1ivB:['Classmate','Answer a telephone-number interview with a clearly fictional number.','こんにちは。'],
@@ -79,15 +103,15 @@ const nightAI=(()=>{
  function role(g,it,swap=false){
   if(!g||!it||it.audio||it.draw||it.read||((it.opts||it.game)&&!roles[g.id]))return null;
   if(g.id==='w4ii'&&g.name.includes('Answer in Japanese'))return null;
-  const x=roles[g.id];if(x){const k=swap&&x.length>=6?3:0;return {title:x[k],objective:x[k+1],opener:x[k+2],swappable:x.length>=6}}
+  const x=roles[g.id];if(x){const k=(swap!==((g.id==='t5rolesB')&&it.prompt.startsWith('Shop clerk')))&&x.length>=6?3:0;return {title:x[k],objective:x[k+1],opener:x[k+2],swappable:x.length>=6}}
   if(it.reply)return {title:'Study partner',objective:'Use the fixed partner reply only after the appropriate question.',opener:'はい。',swappable:false};
   return null
  }
  const answer=(it,r)=>it.fields?it.fields.map((f,j)=>[f,String(r.values?.[j]||'').trim()]).filter(([,v])=>v).map(([f,v])=>f+': '+v).join('\n'):String(r.value||'').trim();
  function context(g,it,rol){
   const ref={},cue={};
-  for(const k of ['example','chart','table','tables','scene','board','positions','diagram','world','clockBoard','foodLabels','layout','visualCards'])if(g[k])ref[k]=g[k];
-  for(const k of ['clock','digital','visual','scene','positions','pictures','fields','hint','help','ask','reply','card','itemLayout','opts'])if(it[k])cue[k]=it[k];
+  for(const k of ['example','chart','table','tables','scene','board','positions','diagram','world','clockBoard','foodLabels','layout','visualCards','noticeboard','stationMap','cueBoard','directions'])if(g[k])ref[k]=g[k];
+  for(const k of ['clock','digital','visual','scene','positions','pictures','fields','hint','help','ask','reply','card','itemLayout','opts','cue'])if(it[k])cue[k]=it[k];
   const gradeNote=rol?'':' Assess only this individual worksheet item, not the entire activity. Use the reference answer when provided; accept natural equivalent responses unless the item requires exact spelling, script or format. Do not require extra sentences from other numbered items. For labeled fields, identify any missing required responses.'+(it.strict||it.exact?' This item requires the specified spelling, script or format.':'')+(it.fixedModel?' The model response is the fixed source-reference answer; accept equivalent correct phrasing.':it.free&&!it.answers?' The model response is an example, not a mandatory answer; do not judge personal facts.':'')+(it.audio?' Assess only against the provided reference answer; you cannot hear the recording.':'');
   return {title:g.name,prompt:String(it.prompt||g.name),instructions:(g.note||'').slice(0,480)+gradeNote,sourceContext:JSON.stringify({cue,reference:ref}).slice(0,3000),expected:JSON.stringify({answer:it.answer,answers:it.answers,alternatives:it.alts,model:it.model,partnerReply:it.reply,strict:!!it.strict,exact:!!it.exact,free:!!it.free,fixedModel:!!it.fixedModel}).slice(0,900),role:rol?.title||'',objective:rol?.objective||''};
  }
