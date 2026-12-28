@@ -1506,7 +1506,7 @@ function natItem(it,i,rec){
  if(it.model&&!it.read){body+='<details class=nativeModel><summary>Compare with a model response</summary><p>'+natText(it.model)+'</p></details>'}
  if(st==='incorrect'&&!it.game){body+='<div class=nativeFeedback role=status>Review your answer. '+(it.answer||it.answers?btn('nativeReveal:'+i,r.show?'Hide suggested answer':'Show suggested answer','plain'):'')+(r.show?'<p>'+natText(it.answers?.join(' / ')||it.answer)+'</p>':'')+'</div>'}
  if(aiEnabled())body+=nightAI.buttons(sourceGroup(),it,i,r,btn)
- return '<article class=nativeItem id="nativeItem'+i+'">'+head+(it.clock?natClock(it.clock):'')+(it.digital?u1Views.digital(it.digital):'')+(it.stroke?u1Views.stroke(it.prompt):'')+(it.kanaBoxes?u1Views.boxes(it.kanaBoxes):'')+(U===2?u2Views.grid(it.pictures)+u2Views.positions(it.positions):U>=3&&U<=6?u34Views.item(it):'')+(U>=5&&U<=6?u56Views.item(it):'')+natScene(it.scene)+(it.visual?'<div class=nativeVisual>'+natText(it.visual)+'</div>':'')+body+'</article>'
+ return '<article class=nativeItem id="nativeItem'+i+'">'+head+(it.clock?natClock(it.clock):'')+(it.digital?u1Views.digital(it.digital):'')+(it.stroke?u1Views.stroke(it.prompt):'')+(it.kanaBoxes?u1Views.boxes(it.kanaBoxes):'')+(U===2?u2Views.grid(it.pictures)+u2Views.positions(it.positions):U>=3&&U<=6?u34Views.item(it):'')+(U>=5&&U<=6?u56Views.item(it):'')+natScene(it.scene)+(it.visual&&!it.hideVisual?'<div class=nativeVisual>'+natText(it.visual)+'</div>':'')+body+'</article>'
 }
 function sourceSheet(){
  const g=sourceGroup();if(!g)return sourceIndex()

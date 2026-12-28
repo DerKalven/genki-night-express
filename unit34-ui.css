@@ -28,3 +28,32 @@
 .u3Picture figcaption small{font-size:.83rem;font-weight:600;color:#cae5ef}
 .u34Single:has(.u3Picture){max-width:340px}
 @media(max-width:480px){.u34Single:has(.u3Picture){max-width:100%;width:min(100%,320px)}}
+
+/* Unit 4 original Night Express picture cues and exact illustrated reference maps. */
+.u4Atlas{display:block;width:100%;aspect-ratio:var(--ratio,1);background-image:var(--atlas);background-size:var(--ac) var(--ar);background-position:var(--ax) var(--ay);background-repeat:no-repeat;background-color:#132b48}
+.u4Picture figcaption{padding:7px 9px;min-height:0}
+.u4Picture figcaption small{font-weight:600;font-size:.84rem;color:#cbe6f3}
+.u34Single:has(.u4Picture){max-width:340px}
+.u4Wide{max-width:880px;margin:auto;border:1px solid #668baa}
+.u4MapCell{display:flex;flex-direction:column;justify-content:flex-start;padding:3px;gap:4px;background:#23456b;min-width:0;font-size:clamp(.65rem,2.2vw,.9rem)}
+.u4MapCell.blank{min-height:68px;background:#152a3d}
+.u4MapThumb{width:100%;overflow:hidden;border:1px solid #6689a6}
+.u4MapThumb .u4Atlas{aspect-ratio:var(--ratio,1)}
+.u4IllustratedMap{overflow-x:auto;gap:6px}
+.u4IllustratedMap .u34Road{position:relative;min-height:35px;display:grid;place-items:center}
+.u4PairMap .u34MapRow,.u4PairMap .u34Road{min-width:430px}
+.u4BusStop{position:absolute;right:1%;top:3px;color:#102746;background:#a7dce6;border:1px solid #d9f5f9;padding:4px 5px;font-size:.72rem;letter-spacing:0}
+.u4PartyArt{position:relative;max-width:880px;margin:auto;border:1px solid #7597ba}
+.u4PartyMark{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:clamp(22px,5vw,34px);height:clamp(22px,5vw,34px);font-size:clamp(.8rem,2.5vw,1.1rem);background:#9ae9ff;color:#102746;border:2px solid #102746;border-radius:50%;box-shadow:0 1px 7px #132139;font-weight:800}
+.u4BuildingArt{display:grid;grid-template-columns:minmax(0,3.5fr) minmax(80px,1fr);align-items:stretch;gap:5px;max-width:880px;margin:auto}
+.u4FloorLabels{display:grid;grid-template-rows:repeat(3,1fr);gap:2px;align-items:stretch;color:#eefaff}
+.u4FloorLabels>div{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:4px;background:#285273;border:1px solid #789bb9;font-size:clamp(.7rem,2vw,.95rem);overflow-wrap:anywhere}
+.u4FloorLabels b{color:#a5e4f6}
+.u4MiniGuide{margin:6px 0 12px;color:#b5e4f1;font-size:.85rem}
+.u4MiniGuide summary{cursor:pointer}
+@media(max-width:480px){.u34Single:has(.u4Picture){width:min(100%,320px);max-width:100%}.u4IllustratedMap{padding:4px}.u4MapCell{padding:2px}.u4BuildingArt{grid-template-columns:minmax(0,3fr) minmax(70px,1fr)}}
+
+.u4Memo{margin:16px 0;padding:16px 20px;background:#244567;border-left:4px solid #90dce9;color:#f3f8ff;line-height:1.85;box-shadow:inset 0 0 0 1px #577b98}
+.u4Memo header{color:#a5e4f6;font-size:.8rem;letter-spacing:.16em;border-bottom:1px solid #6689a6;padding:0 0 8px;margin-bottom:9px}
+.u4Memo p{margin:8px 0}
+.u4Memo .u4MemoSign{text-align:right;color:#bfe5f3}
