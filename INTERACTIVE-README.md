@@ -31,3 +31,9 @@ Verification: all 10 units loaded in a JavaScript mock browser/DOM; every
 native activity in Units 1–5 rendered and choice/check actions were
 exercised, with saved draft persistence verified. Unit 5 audio links resolve to 21 existing MP3 files. Actual audio playback was not tested. Every cache asset exists.
 Actual Safari/Chrome visual testing was not completed in this environment.
+
+## Unit 1 — fully audited source route
+
+Unit 1 now has a separate Grammar route, all individual textbook practice subsections (21), 13 workbook grammar/listening groups, 9 textbook reading/writing groups, and 23 workbook writing groups. The 46 basic hiragana have licensed KanjiVG numbered stroke diagrams and nine independent writing pads per workbook character (three guided and six recall). The optional inter-lesson katakana preview contains 46 additional reference cards. New Night Express artwork depicts the 11 picture-listening scenes and 15 source profiles. Source tables, clocks, fixed world-time map and dictation boxes are rebuilt in HTML/CSS.
+
+The new Unit 1 exercise progress keys are separate to avoid misapplying earlier drafts after splitting exercises. Original vocabulary/SRS are preserved. Audio tracks are linked to the original track codes; recordings must be imported locally on the hosted site. Listening questions without a verified answer key are saved for self-check. No book pages, scans, or original recordings are included in the public repository.

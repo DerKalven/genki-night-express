@@ -1,0 +1,5 @@
+Optional reference data: KanjiVG, copyright Ulrich Apel and contributors.
+Source: https://github.com/KanjiVG/kanjivg (release r20250816).
+Project: https://kanjivg.tagaini.net/
+License: Creative Commons Attribution-ShareAlike 3.0 Unported, https://creativecommons.org/licenses/by-sa/3.0/
+The installer extracts the numbered SVG stroke-path geometry into handwriting-data.js, a derivative distributed under the same license. The application matcher is original and is not the KanjiCanvas engine. Starter paths are approximations from earlier Kanji Dō releases.

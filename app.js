@@ -75,8 +75,8 @@ function card(){
  const image=({'図書館':'terminal','本':'study','新聞':'terminal','時計':'watch','財布':'wallet','傘':'umbrella','猫':'kitten','テニス':'tennis','映画':'cinema','海':'beach5','電話番号':'phone','旅行':'peak5','電話':'phone4','カフェ':'breakfast','写真':'side5','サーフィン':'surf5','お土産':'gift5','部屋':'hotel5','レストラン':'noodles'})[word]||scenesU1[i%scenesU1.length].art
  const context=examples.map(([s,t],n)=>'<button data-a="cardline:'+n+'" class="eg" aria-expanded="'+cardLines.has(n)+'"><b>'+no(n)+'</b><span><span lang="ja">'+(furigana?rubyText(s,esc):esc(s))+'</span><small>'+ (cardLines.has(n)?esc(t):ic('next',13)+' Show translation')+'</small></span></button>').join('')
  return '<div class="terminal"><div class="decktop">'+btn('home',ic('prev',18)+' UNIT '+no(U-1),'plain')+'<span>'+(v?'GENKI VOCABULARY':'FLASHCARDS')+'</span>'+btn('words',String(deckOrder.indexOf(i)+1)+' / '+deckCount,'plain','Browse all words')+bookmark(i)+'</div>'+
- '<div class="deckbody"><button class="display" data-a="flip" aria-label="'+(flip?'Hide answer':'Reveal answer')+'"><span class="cam"><img alt="" src="art/'+image+'.webp"><b>● CAM '+no(U-1)+'</b></span><span class="glass"><span class=phonetic lang="ja">'+(k!==word&&reading?esc(k):'')+'</span><strong style="--len:'+Math.max(4,Array.from(word).length)+'" lang="ja">'+esc(word)+'</strong><span class=definition>'+(flip?esc(m):'Tap to reveal')+'</span></span></button>'+
- '<div class=terminalText><div class=decklabel><strong>'+(v?esc(v.category)+(v.additional?' · Additional':''):'In context')+'</strong><button data-a="cardkana" aria-pressed="'+reading+'">Word <i></i></button><button data-a="cardruby" aria-pressed="'+furigana+'">Furigana <i></i></button>'+((v&&U<=2&&v.kanji)?'<button data-a="sourceKanji" aria-pressed="'+!!state.sourceKanji+'">Kanji <i></i></button>':'')+'</div>'+
+ '<div class="deckbody"><button class="display" data-a="flip" aria-label="'+(flip?'Hide answer':'Reveal answer')+'"><span class="cam"><img alt="" src="art/'+image+'.webp"><b>● CAM '+no(U-1)+'</b></span><span class="glass"><span class=phonetic lang="ja">'+(k!==word&&reading?esc(k):'')+'</span><strong style="--len:'+Math.max(4,Array.from(word).length)+'" lang="ja">'+esc(word)+'</strong>'+(U===1&&state.sourceRomaji?'<span class=u1Romaji>'+esc(unit1Course.vocabRomaji[deckOrder.indexOf(i)]||'')+'</span>':'')+'<span class=definition>'+(flip?esc(m):'Tap to reveal')+'</span></span></button>'+
+ '<div class=terminalText><div class=decklabel><strong>'+(v?esc(v.category)+(v.additional?' · Additional':''):'In context')+'</strong><button data-a="cardkana" aria-pressed="'+reading+'">Word <i></i></button><button data-a="cardruby" aria-pressed="'+furigana+'">Furigana <i></i></button>'+(U===1?'<button data-a="sourceRomaji" aria-pressed="'+!!state.sourceRomaji+'">Romaji <i></i></button>':'')+((v&&U<=2&&v.kanji)?'<button data-a="sourceKanji" aria-pressed="'+!!state.sourceKanji+'">Kanji <i></i></button>':'')+'</div>'+
  '<div class=examples>'+(flip?(context||'<div class=hiddenCard><p>Vocabulary meaning from the textbook.</p></div>'):'<div class=hiddenCard>'+ic('cards',28)+'<p>What does this word mean?</p><small>Flip the card to reveal the textbook meaning.</small></div>')+'</div></div></div>'+
  '<div class=deckbar>'+btn('prev',ic('prev',22),'deckStep','Previous word')+btn('flip',flip?'Flip card':'Reveal','deckFlip')+btn('next',ic('next',22),'deckStep','Next word')+'</div><div class=decklinks>'+btn('words','All words','plain')+btn('notebook','Notebook · '+deckHeads().length,'plain')+btn('srstart','Review · '+dueHeads().length,'plain')+'</div></div>'
 }
@@ -161,7 +161,7 @@ function fullArt(s){
  return '<figure class=film>'+art(s)+'<figcaption>'+s.where+'</figcaption></figure>'
 }
 function linesHtml(lines,english,scene,readings){
- return lines.map(([name,line,en],row)=>'<div class="lineScript '+(name==='メアリー'?'isMary':'')+'"><b lang=ja>'+esc(name)+'</b><div>'+clickableLine(scene,row,readings)+'</div><p class=english '+(english?'':'hidden')+'>'+esc(en)+'</p></div>').join('')
+ return lines.map(([name,line,en],row)=>'<div class="lineScript '+(name==='メアリー'?'isMary':'')+'"><b lang=ja>'+esc(name)+'</b><div>'+clickableLine(scene,row,readings)+(U===1&&scene<2&&readerMode==='study'&&state.sourceRomaji?'<small class=u1Romaji>'+esc(unit1Course.dialogueRomaji[scene]?.[row]||'')+'</small>':'')+'</div><p class=english '+(english?'':'hidden')+'>'+esc(en)+'</p></div>').join('')
 }
 function quickCheck(s){
  const [question,options]=selfChecks[s.i]
@@ -294,7 +294,7 @@ async function loadTracks(){try{await readTracks();if(screen==='listen'||screen=
 const trackInfo=i=>tracksHere[i]&&tracksEd[i]===0?['','','']:audioMap[U][tracksHere[i]&&tracksEd[i]===2?'t':'t3'][i]||['','','']
 const trackCode=i=>i>=extraTrack||i===bonusTrack?tracks[i][0]:trackInfo(i)[1]==='none'?'':trackInfo(i)[0]||tracks[i][0]
 const driveCode=i=>{if(!driveLink||tracksHere[i]||i===bonusTrack||oldExtra(i))return '';const c=trackCode(i);return driveLink.files[c]?c:''}
-const bundledCode=i=>{if(U!==5||tracksHere[i]||i===bonusTrack||oldExtra(i))return '';const c=trackCode(i);return /^(K05-(0[1-9]|1[0-6])|W05-[ABC]|Y05-[12])$/.test(c)?'./audio/u05/'+c.replace('-','_')+'.mp3':''}
+const bundledCode=i=>{if((location.hostname&&location.hostname!=='127.0.0.1'&&location.hostname!=='localhost')||U!==5||tracksHere[i]||i===bonusTrack||oldExtra(i))return '';const c=trackCode(i);return /^(K05-(0[1-9]|1[0-6])|W05-[ABC]|Y05-[12])$/.test(c)?'./audio/u05/'+c.replace('-','_')+'.mp3':''}
 const canPlay=i=>!!tracksHere[i]||!!bundledCode(i)||!!driveCode(i)
 const oldExtra=i=>i>=extraTrack&&i<extraTrack+audioMap[U].x.length
 function audioNote(i){const [file,kind,note]=trackInfo(i);if(!kind||(!note&&tracksEd[i]!==2))return ''
@@ -364,6 +364,7 @@ if(a==='dialogue')return openScene(currentScene().i<dialogueCount?currentScene()
 if(a==='menu')return modal('GENKI I',unitTabs()+[['course','book','Course'],['listen','head','Listen'],['review','repeat','Review'],['notebook','cards','Vocabulary notebook'],['settings','settings','Study settings'],['progress','grid','My progress']].map(([key,icon,title])=>btn('menuGo:'+key,ic(icon)+'<span>'+title+'</span>'+ic('next',16),'linkrow')).join(''))
 if(a==='menuGo'){sheet.close();if(v==='settings')return settings();if(v==='progress')return $('.avatar').click();return go(v)}
 if(a==='jumpCard'){if(!deckOrder.includes(n))return;state.deck=n;save();cardLines.clear();return go('terminal')}
+if(a==='sourceRomaji'){state.sourceRomaji=!state.sourceRomaji;save();return screen==='terminal'?refreshDeck():render()}
 if(a==='sourceKanji'){state.sourceKanji=!state.sourceKanji;save();return refreshDeck()}
 if(a==='terminal'){if(!deckOrder.includes(state.deck))state.deck=deckOrder[0];cardLines.clear();return go('terminal')}
 if(a==='cardruby'){state.deckRuby=!state.deckRuby;save();return refreshDeck()}
@@ -1254,7 +1255,7 @@ function dialoguePanel(s,g,caption){
  const mode=withAudio?readerMode:(readerMode==='listen'?'study':readerMode)
  const study=mode==='study',audio=mode==='listen',hidden=audio&&!revealed
  const controls='<div class=readModes role=group aria-label="Dialogue mode">'+[['study','Study'],['read','Reading'],...(withAudio?[['listen','Listening']]:[])].map(([key,title])=>'<button data-a="readmode:'+key+'" aria-pressed="'+(key===mode)+'">'+title+'</button>').join('')+'</div>'
- const tools=study?'<div class=readTools><button class=plain data-a="ruby" aria-pressed="'+state.furigana+'">Furigana '+(state.furigana?'on':'off')+'</button><button class=plain data-a="translations" aria-pressed="'+translated+'">'+(translated?'Hide English':'Show English')+'</button></div>':''
+ const tools=study?'<div class=readTools><button class=plain data-a="ruby" aria-pressed="'+state.furigana+'">Furigana '+(state.furigana?'on':'off')+'</button><button class=plain data-a="translations" aria-pressed="'+translated+'">'+(translated?'Hide English':'Show English')+'</button>'+(U===1&&s.i<2?'<button class=plain data-a="sourceRomaji" aria-pressed="'+!!state.sourceRomaji+'">Romaji '+(state.sourceRomaji?'on':'off')+'</button>':'')+'</div>':''
  const clip=original?'<details class="clip cassette" '+(audio||tracksHere[bonusTrack]?'open':'')+'><summary>'+tapeIcon+' Story recording</summary>'+media(bonusTrack)+'</details>':g?dialogueAudio(s.i,audio):''
  const audioFirst=audio?clip+'<div class=listenLead><p>Listen for the main idea. Try the story check below when you’re ready.</p>'+btn('revealScript',hidden?'Reveal dialogue':'Hide dialogue','secondary')+'</div>':''
  return '<div class=fullscript><div class="bt scriptTitle"><h2>'+caption+'</h2></div>'+controls+tools+audioFirst+
@@ -1437,23 +1438,23 @@ document.addEventListener('visibilitychange',()=>{
 })
 // Native original-course activities. New progress keys prevent old page-completion
 // flags from being mistaken for completed interactive exercises.
-let sourceTab='text',sourceOffset=0
-const sourceKinds=[['dialogue','Dialogues'],['vocab','Vocabulary'],['text','Textbook practice'],['work','Workbook'],['read','Reading & writing'],['write','Workbook writing']]
-const sourceState=()=>state.nativeStudy??={answers:{},done:{},cursor:{}}
+let sourceTab=U===1?'dialogue':'text',sourceOffset=0
+const sourceKinds=[['dialogue','Dialogues'],['vocab','Vocabulary'],...(U===1?[['grammar','Grammar']]:[]),['text','Textbook practice'],['work','Workbook'],['read','Reading & writing'],['write','Workbook writing'],...(U===1?[['prep','Katakana preview']]:[])]
+const sourceState=()=>U===1?(state.nativeStudyUnit1Audit??={answers:{},done:{},cursor:{}}):(state.nativeStudy??={answers:{},done:{},cursor:{}})
 const pageList=()=>canonicalActivities[U]?.[sourceTab]||[]
 const sourceGroup=()=>pageList()[sourceOffset]
 const sourceKey=()=>sourceTab+'-'+sourceGroup()?.id
 const getRec=()=>sourceState().answers[sourceKey()]??={}
-const sourceProgress=()=>{const keys=Object.entries(canonicalActivities[U]||{}).flatMap(([k,gs])=>gs.map(g=>k+'-'+g.id));return [keys.filter(k=>sourceState().done[k]).length,keys.length]}
+const sourceProgress=()=>{const keys=Object.entries(canonicalActivities[U]||{}).filter(([k])=>k!=='prep').flatMap(([k,gs])=>gs.map(g=>k+'-'+g.id));return [keys.filter(k=>sourceState().done[k]).length,keys.length]}
 const sourceTabTitle=()=>sourceKinds.find(([k])=>k===sourceTab)?.[1]||'Activities'
 function sourceHomeLinks(){
  const [d,n]=sourceProgress()
- return '<section class="originalHome"><div class="bt"><h2>Original GENKI</h2><small>'+d+' / '+n+' activities completed</small></div><div class="sourceHomeGrid">'+[['sourceTab:dialogue','Dialogues','chat'],['terminal','Vocabulary · '+deckCount,'cards'],['sourceTab:text','Textbook','book'],['sourceTab:work','Workbook','checklist'],['sourceTab:read','Reading & writing','kana'],['sourceTab:write','Workbook writing','kana']].map(([a,t,i])=>btn(a,ic(i,20)+'<strong>'+t+'</strong>'+ic('next',15),'sourceLink')).join('')+'</div>'+btn('adaptedPractice','Night Express · Extra practice','plain')+'</section>'
+ return '<section class="originalHome"><div class="bt"><h2>Original GENKI</h2><small>'+d+' / '+n+' activities completed</small></div><div class="sourceHomeGrid">'+[['sourceTab:dialogue','Dialogues','chat'],[U===1?'sourceTab:vocab':'terminal','Vocabulary · '+deckCount,'cards'],...(U===1?[['sourceTab:grammar','Grammar','book']]:[]),['sourceTab:text','Textbook','book'],['sourceTab:work','Workbook','checklist'],['sourceTab:read','Reading & writing','kana'],['sourceTab:write','Workbook writing','kana']].map(([a,t,i])=>btn(a,ic(i,20)+'<strong>'+t+'</strong>'+ic('next',15),'sourceLink')).join('')+'</div>'+btn('adaptedPractice','Night Express · Extra practice','plain')+'</section>'
 }
 function sourceIndex(){
  const [d,n]=sourceProgress(),list=pageList()
  return '<section class=sourceCourse><div class=bt>'+btn('home',ic('prev',17)+' Unit','plain')+btn('adaptedPractice','Extra practice','plain')+'</div><h1>Original GENKI</h1><p>Unit '+U+' · Third edition · Interactive practice</p><div class="sourceNav">'+sourceKinds.map(([k,t])=>btn('sourceTab:'+k,t,'sourceChip '+(k===sourceTab?'selectedSource':''))).join('')+'</div><div class=bt><h2>'+sourceTabTitle()+'</h2><small>'+d+' / '+n+' activities completed</small></div>'+
- (sourceTab==='dialogue'?'<div class=sourceRows>'+['I','II','III'].slice(0,dialogueCount).map((n,i)=>btn('scene:'+i,'Dialogue '+n+' '+ic('next',18),'sourceIndexRow')).join('')+'</div>':sourceTab==='vocab'?'<div class=sourceRows>'+btn('terminal','Study '+deckCount+' vocabulary cards','sourceIndexRow')+btn('words','Browse vocabulary','sourceIndexRow')+'</div>':'')+
+ (sourceTab==='dialogue'?'<div class=sourceRows>'+['I','II','III'].slice(0,dialogueCount).map((n,i)=>btn('scene:'+i,'Dialogue '+n+' '+ic('next',18),'sourceIndexRow')).join('')+'</div>':sourceTab==='vocab'?'<div class=sourceRows>'+btn('terminal','Study '+deckCount+' vocabulary cards','sourceIndexRow')+btn('words','Browse vocabulary','sourceIndexRow')+(U===1?'<div class=u1Example><h3>Original vocabulary recordings</h3><p>K01-05 / K01-06: core vocabulary (Japanese–English / English–Japanese). K01-07 / K01-08: additional vocabulary. Import your recordings in Listen.</p>'+btn('listen','Open audio library','secondary')+'</div>':'')+'</div>':'')+
  '<div class=sourceRows>'+list.map((g,i)=>{const key=sourceTab+'-'+g.id,s=sourceState(),status=s.done[key]?'Completed':Object.keys(s.answers[key]||{}).length?'In progress':g.items.length+' items';return btn('sourceOpen:'+i,'<span class="sourceNum">'+String(i+1).padStart(2,'0')+'</span><span><strong>'+esc(g.name)+'</strong><small>'+status+(g.adapted?' · Adapted activity':'')+'</small></span>'+ic(s.done[key]?'check':'next',20),'sourceIndexRow')}).join('')+'</div></section>'
 }
 const natText=s=>jp(String(s||'')).replace(/\n/g,'<br>')
@@ -1474,7 +1475,7 @@ function natCompare(v,a,strict=false){
  return false
 }
 function natStatus(it,r){
- if(it.draw)return r.ink?.length?'saved':''
+ if(it.draw)return it.stroke&&U===1?(Array.from({length:9},(_,i)=>r.attempts?.[i]?.length>0).every(Boolean)?'saved':''):(r.ink?.length?'saved':'')
  if(it.game)return r.win===true?'correct':r.guesses?.length>=2?'incorrect':''
  if(it.fields){if(!it.fields.every((_,i)=>String(r.values?.[i]||'').trim()))return '';if(!it.answers)return 'saved';if(!r.checked)return '';return it.answers.every((a,i)=>natCompare(r.values[i],a,it.strict))?'correct':'incorrect'}
  if(it.multi){if(!r.checked)return '';if(!it.answer)return 'saved';return JSON.stringify([...(r.selected||[])].sort())===JSON.stringify([...it.answer].sort())?'correct':'incorrect'}
@@ -1489,8 +1490,9 @@ function natItem(it,i,rec){
  const head='<header><span class=nativeItemNo>'+String(i+1).padStart(2,'0')+'</span><span class=nativePrompt>'+natText(it.prompt)+'</span>'+(label?'<span class="nativeStatus '+st+'">'+label+'</span>':'')+'</header>'
  const field=(key,value,placeholder,multi=false)=>'<label class=sourceField>'+(placeholder?'<span>'+esc(placeholder)+'</span>':'')+(multi?'<textarea rows=3':'<input type=text')+' data-native-input="'+i+'-'+key+'" lang=ja autocomplete=off autocorrect=off spellcheck=false '+(multi?'>'+esc(value||'')+'</textarea>':'placeholder="Type your answer" value="'+esc(value||'')+'">')+'</label>'
  let body=''
- if(it.draw){body='<div class=nativePad><canvas width=250 height=250 data-native-pad="'+i+'" aria-label="Draw '+esc(it.prompt)+'"></canvas>'+btn('nativeClear:'+i,'Clear','secondary')+'</div>'}
+ if(it.draw){body=U===1&&it.stroke?'<div class=u1PadGroups>'+[0,1].map(g=>'<section><h4>'+(g?'Recall · six repetitions':'Trace · three repetitions')+'</h4><div class=u1Pads>'+Array.from({length:g?6:3},(_,n)=>{const k=n+(g?3:0);return '<div><canvas width=250 height=250 data-native-pad="'+i+'" data-native-attempt="'+k+'" aria-label="Practice '+esc(it.prompt)+' '+(k+1)+'"></canvas>'+btn('nativeClear:'+i+'-'+k,'Clear','plain')+'</div>'}).join('')+'</div></section>').join('')+'</div>':'<div class=nativePad><canvas width=250 height=250 data-native-pad="'+i+'" aria-label="Draw '+esc(it.prompt)+'"></canvas>'+btn('nativeClear:'+i,'Clear','secondary')+'</div>'}
  else if(it.game){const guesses=r.guesses||[];body='<p>Guess your partner’s choice ('+guesses.length+'/2 guesses).</p><div class=nativeOptions>'+it.opts.map((o,k)=>btn('nativeGuess:'+i+'-'+k,natText(o),'nativeOption '+(guesses.includes(k)?'chosen':''))).join('')+'</div>'+(guesses.length?'<p role=status>'+esc(r.win?'はい、そうです。 Score!':guesses.length>=2?'いいえ。 No points this round.':'いいえ。 Try once more.')+'</p>':'')}
+ else if(it.sceneChoices){body=u1Views.choices(i,it.opts,r.value,btn)}
  else if(it.opts){body='<div class=nativeOptions>'+it.opts.map((o,k)=>{const chosen=it.multi?(r.selected||[]).includes(k):r.value===o;return btn('nativeChoice:'+i+'-'+k,natText(o),'nativeOption '+(chosen?'chosen '+st:''))}).join('')+'</div>'+ (it.multi?btn('nativeCheck:'+i,'Check selections','secondary'):'')}
  else if(it.read){body='<div class=nativeFeedback>'+natText(it.model||'')+'</div>'+btn('nativeRead:'+i,r.checked?'Reviewed':'Mark reviewed','secondary')}
  else if(it.fields){body='<div class=nativeFields>'+it.fields.map((f,j)=>field('f'+j,r.values?.[j],f)).join('')+'</div>'+(it.answers?btn('nativeCheck:'+i,'Check answers','secondary'):'')}
@@ -1498,7 +1500,7 @@ function natItem(it,i,rec){
  if(it.reply){body+='<div class=nativePartner>'+btn('nativeReply:'+i,r.reveal?'Hide partner response':'Ask partner','secondary')+(r.reveal?'<p>'+natText(it.reply)+'</p>':'')+'</div>'}
  if(it.model&&!it.read){body+='<details class=nativeModel><summary>Compare with a model response</summary><p>'+natText(it.model)+'</p></details>'}
  if(st==='incorrect'&&!it.game){body+='<div class=nativeFeedback role=status>Review your answer. '+(it.answer||it.answers?btn('nativeReveal:'+i,r.show?'Hide suggested answer':'Show suggested answer','plain'):'')+(r.show?'<p>'+natText(it.answers?.join(' / ')||it.answer)+'</p>':'')+'</div>'}
- return '<article class=nativeItem id="nativeItem'+i+'">'+head+(it.clock?natClock(it.clock):'')+natScene(it.scene)+(it.visual?'<div class=nativeVisual>'+natText(it.visual)+'</div>':'')+body+'</article>'
+ return '<article class=nativeItem id="nativeItem'+i+'">'+head+(it.clock?natClock(it.clock):'')+(it.digital?u1Views.digital(it.digital):'')+(it.stroke?u1Views.stroke(it.prompt):'')+(it.kanaBoxes?u1Views.boxes(it.kanaBoxes):'')+natScene(it.scene)+(it.visual?'<div class=nativeVisual>'+natText(it.visual)+'</div>':'')+body+'</article>'
 }
 function sourceSheet(){
  const g=sourceGroup();if(!g)return sourceIndex()
@@ -1506,8 +1508,11 @@ function sourceSheet(){
  const i=g.code?tracks.findIndex((t,i)=>trackCode(i)===g.code):-1
  const audio=g.code?'<section class=sourceAnswer><h2>Original recording · '+esc(g.code)+'</h2>'+(i>=0?media(i):'<p>Connect the matching third-edition recording in Audio settings. This track is not currently available.</p>')+(g.items.some(it=>it.audio)?'<p>Listening answers are saved for self-check. They are not graded without the official answer key.</p>':'')+'</section>':''
  const chart=g.chart?'<div class=nativeChart>'+g.chart.split('|').map(x=>'<div>'+natText(x)+'</div>').join('')+'</div>':''
+ const refAudio=g.referenceCode?tracks.findIndex((t,i)=>trackCode(i)===g.referenceCode):-1;
+ const extra=U===1?(u1Views.diagram(g.diagram)+(g.table?u1Views.table(g.table):'')+(g.tables||[]).map(u1Views.table).join('')+u1Views.example(g.example)+(g.digital?u1Views.digital(g.digital):'')+(g.world?u1Views.world(g.world):'')+(g.kanaBoard?u1Views.kanaBoard(g.kanaBoard):'')+(g.storyCards?u1Views.storyCards(g.storyCards):'')+(g.sceneBoard?u1Views.scenes(g.sceneBoard):'')+(g.clockBoard?'<details class=u1TableBlock><summary>Hour reference · じかん</summary><div class=u1ClockBoard>'+g.clockBoard.map(x=>'<div>'+natClock(x.time)+'<b>'+esc(x.label)+'</b></div>').join('')+'</div>'+(refAudio>=0&&canPlay(refAudio)?btn('play:'+refAudio,'Play hour reference · '+g.referenceCode,'secondary'):'<p class=nativeNotice>Import the original '+esc(g.referenceCode)+' recording in Listen to hear the hours.</p>')+'</details>':'')):'';
+ 
  return '<section class=sourceCourse><div class=bt>'+btn('sourceBack',ic('prev',17)+' '+sourceTabTitle(),'plain')+'<small>'+complete+' / '+g.items.length+' answered</small></div><h1>'+esc(g.name)+'</h1><p class=nativeInstruction>'+esc(g.note||'')+'</p>'+(g.adapted?'<p class=nativeNotice>Adapted exercise · same learning objective; original items not fully verified.</p>':'')+
- '<div class=sourcePager>'+btn('sourcePrevious',ic('prev',20),'secondary','Previous activity').replace('<button ','<button '+(sourceOffset===0?'disabled ':''))+'<small>Activity '+(sourceOffset+1)+' of '+pageList().length+'</small>'+btn('sourceNext',ic('next',20),'secondary','Next activity').replace('<button ','<button '+(sourceOffset===pageList().length-1?'disabled ':''))+'</div>'+chart+natScene(g.scene)+audio+'<div class=nativeItems>'+g.items.map((it,i)=>natItem(it,i,rec)).join('')+'</div><div class=sourceBottom>'+btn('sourceDone',done?'Mark incomplete':'Mark complete',done?'secondary':'primary')+btn(sourceOffset===pageList().length-1?'sourceBack':'sourceNext',sourceOffset===pageList().length-1?'Back to activities':'Next activity '+ic('next',16),'secondary')+'</div></section>'
+ '<div class=sourcePager>'+btn('sourcePrevious',ic('prev',20),'secondary','Previous activity').replace('<button ','<button '+(sourceOffset===0?'disabled ':''))+'<small>Activity '+(sourceOffset+1)+' of '+pageList().length+'</small>'+btn('sourceNext',ic('next',20),'secondary','Next activity').replace('<button ','<button '+(sourceOffset===pageList().length-1?'disabled ':''))+'</div>'+extra+chart+natScene(g.scene)+audio+'<div class=nativeItems>'+g.items.map((it,i)=>natItem(it,i,rec)).join('')+'</div><div class=sourceBottom>'+btn('sourceDone',done?'Mark incomplete':'Mark complete',done?'secondary':'primary')+btn(sourceOffset===pageList().length-1?'sourceBack':'sourceNext',sourceOffset===pageList().length-1?'Back to activities':'Next activity '+ic('next',16),'secondary')+'</div></section>'
 }
 function sourceAction(a,v,n){
  if(!canonical)return false
@@ -1518,13 +1523,13 @@ function sourceAction(a,v,n){
   else if(a==='nativeCheck'||a==='nativeRead')r.checked=true
   else if(a==='nativeReveal')r.show=!r.show
   else if(a==='nativeReply')r.reveal=!r.reveal
-  else if(a==='nativeClear')r.ink=[]
+  else if(a==='nativeClear'){if(Number.isInteger(j)&&r.attempts)r.attempts[j]=[];else r.ink=[]}
   else if(a==='nativeGuess'){r.guesses??=[];if(r.win||r.guesses.length>=2||r.guesses.includes(j))return true;r.secret??=Math.floor(Math.random()*it.opts.length);r.guesses.push(j);r.win=j===r.secret}
   else return false
   save();const y=window.scrollY;render();window.scrollTo(0,y);return true
  }
  switch(a){
- case 'originalStart':sourceTab='text';go('sourceIndex');return true
+ case 'originalStart':sourceTab=U===1?'dialogue':'text';go('sourceIndex');return true
  case 'sourceTab':if(!sourceKinds.some(([k])=>k===v))return true;sourceTab=v;sourceOffset=0;go('sourceIndex');return true
  case 'sourceBack':go('sourceIndex');return true
  case 'sourceOpen':case 'sourceNext':case 'sourcePrevious':{
@@ -1550,11 +1555,11 @@ document.addEventListener('keydown',e=>{
 function initNativePads(){
  if(screen!=='sourceSheet')return
  main.querySelectorAll('canvas[data-native-pad]').forEach(c=>{
-  const i=Number(c.dataset.nativePad),r=getRec()[i]??={},ctx=c.getContext('2d');if(!ctx)return
-  function paint(){ctx.clearRect(0,0,250,250);ctx.strokeStyle='#a9d2e9';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(125,0);ctx.lineTo(125,250);ctx.moveTo(0,125);ctx.lineTo(250,125);ctx.stroke();ctx.fillStyle='rgba(160,190,220,.23)';ctx.font='180px "Klee One",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(sourceGroup().items[i].prompt,125,132);ctx.strokeStyle='#1b4b70';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';for(const line of r.ink||[]){if(!line.length)continue;ctx.beginPath();ctx.moveTo(...line[0]);for(const point of line.slice(1))ctx.lineTo(...point);if(line.length===1)ctx.lineTo(line[0][0]+.1,line[0][1]);ctx.stroke()}}
+  const i=Number(c.dataset.nativePad),r=getRec()[i]??={},ctx=c.getContext('2d'),attempt=c.dataset.nativeAttempt==null?null:Number(c.dataset.nativeAttempt);if(!ctx)return;const ink=attempt===null?(r.ink??=[]):((r.attempts??={})[attempt]??=[])
+  function paint(){ctx.clearRect(0,0,250,250);ctx.strokeStyle='#a9d2e9';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(125,0);ctx.lineTo(125,250);ctx.moveTo(0,125);ctx.lineTo(250,125);ctx.stroke();ctx.fillStyle='rgba(160,190,220,.23)';ctx.font='180px "Klee One",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';if(attempt===null||attempt<3)ctx.fillText(sourceGroup().items[i].prompt,125,132);ctx.strokeStyle='#1b4b70';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';for(const line of ink){if(!line.length)continue;ctx.beginPath();ctx.moveTo(...line[0]);for(const point of line.slice(1))ctx.lineTo(...point);if(line.length===1)ctx.lineTo(line[0][0]+.1,line[0][1]);ctx.stroke()}}
   let drawing=false;const point=e=>{const b=c.getBoundingClientRect();return [(e.clientX-b.left)*250/b.width,(e.clientY-b.top)*250/b.height]}
-  c.addEventListener('pointerdown',e=>{e.preventDefault();drawing=true;c.setPointerCapture(e.pointerId);(r.ink??=[]).push([point(e)]);paint()})
-  c.addEventListener('pointermove',e=>{if(drawing){r.ink.at(-1).push(point(e));paint()}})
+  c.addEventListener('pointerdown',e=>{e.preventDefault();drawing=true;c.setPointerCapture(e.pointerId);ink.push([point(e)]);paint()})
+  c.addEventListener('pointermove',e=>{if(drawing){ink.at(-1).push(point(e));paint()}})
   const end=()=>{if(drawing){drawing=false;save()}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);paint()
  })
 }
