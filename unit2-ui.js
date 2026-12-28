@@ -1,0 +1,21 @@
+// Original Night Express art + native, accessible practice diagrams.
+const u2Views=(()=>{
+ const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const sets=[
+ ['objects',5,'notebook umbrella newspaper book shoes watch bag wallet jeans bike phone hat shirt pen computer backpack clock cap chocolate gum'],
+ ['food',5,'coffee icedtea juice fries toast salad curry parfait cake steak sandwich pizza teishoku pasta soba udon icecream ramen burger cola'],
+ ['places',4,'library university bank post store toilet person menu tea milk roadbike citybike sneakers heels frenchbook spanishbook']
+ ];
+ const atlas={};for(const [sheet,cols,keys] of sets)keys.split(' ').forEach((key,i)=>atlas[key]={sheet,cols,i,rows:4});
+ const label={notebook:'Notebook',umbrella:'Umbrella',newspaper:'Newspaper',book:'Book',shoes:'Shoes',watch:'Watch',bag:'Bag',wallet:'Wallet',jeans:'Jeans',bike:'Bicycle',phone:'Smartphone',hat:'Hat',shirt:'T-shirt',pen:'Pen',computer:'Computer',backpack:'Backpack',clock:'Clock',cap:'Cap',chocolate:'Chocolate',gum:'Gum',coffee:'Coffee',icedtea:'Iced tea',juice:'Orange juice',fries:'French fries',toast:'Toast',salad:'Salad',curry:'Curry',parfait:'Parfait',cake:'Cake',steak:'Steak',sandwich:'Sandwich',pizza:'Pizza',teishoku:'Set meal',pasta:'Pasta',soba:'Soba',udon:'Udon',icecream:'Ice cream',ramen:'Ramen',burger:'Hamburger',cola:'Cola',library:'Library',university:'University',bank:'Bank',post:'Post office',store:'Convenience store',toilet:'Restroom',person:'Student',menu:'Menu',tea:'Tea',milk:'Milk',roadbike:'Road bike',citybike:'City bike',sneakers:'Sneakers',heels:'Dress shoes',frenchbook:'French book',spanishbook:'Spanish book'};
+ const sprite=p=>{const a=atlas[p.key];if(!a)return '<span class=u2Missing>'+safe(p.key)+'</span>';
+ return '<span class="u2Sprite '+a.sheet+'" style="--s:'+a.cols*100+'% '+a.rows*100+'%;--x:'+(a.i%a.cols)*100/(a.cols-1)+'%;--y:'+Math.floor(a.i/a.cols)*100/(a.rows-1)+'%" role=img aria-label="'+safe(label[p.key]||p.key)+'"></span>'};
+ const tile=p=>'<figure class=u2Tile>'+sprite(p)+(p.label||p.price?'<figcaption>'+(p.label?'<span>'+safe(p.label)+'</span>':'')+(p.price?'<b>'+safe(p.price)+'</b>':'')+'</figcaption>':'')+'</figure>';
+ const grid=(ps,title='')=>ps?.length?'<section class=u2Board>'+(title?'<h3>'+safe(title)+'</h3>':'')+'<div class=u2Grid>'+ps.map(tile).join('')+'</div></section>':'';
+ const positions=ps=>ps?.length?'<section class=u2Position><div class=u2Far><span>Far from both</span>'+ps.filter(p=>p.where==='far').map(tile).join('')+'</div><div class=u2People><div><span class=u2Perspective>You / speaker</span>'+ps.filter(p=>p.where==='near').map(tile).join('')+'</div><div><span class=u2Perspective>Other person / listener</span>'+ps.filter(p=>p.where==='listener').map(tile).join('')+'</div></div></section>':'';
+ const choices=(i,it,value,st,btn)=>'<div class="nativeOptions u2PictureOptions">'+it.opts.map((o,k)=>btn('nativeChoice:'+i+'-'+k,sprite(it.pictureChoices[k])+'<strong>'+safe(o)+'</strong>'+(it.pictureChoices[k].label?'<span>'+safe(it.pictureChoices[k].label)+'</span>':'')+(it.pictureChoices[k].price?'<b>'+safe(it.pictureChoices[k].price)+'</b>':''),'nativeOption '+(value===o?'chosen '+st:''))).join('')+'</div>';
+ const kanaBoard=rows=>'<details class=u1TableBlock open><summary>Katakana chart · ア–ン</summary><div class=u1KanaBoard>'+rows.map(([k,r])=>'<div>'+u1Views.stroke(k,true)+'<span>'+safe(r)+'</span></div>').join('')+'</div></details>';
+ const currency=()=>'<div class=u2Currency><div class=u2Bills>'+[[10000,'Fukuzawa'],[5000,'Higuchi'],[2000,'Shurei Gate'],[1000,'Noguchi']].map(([n,t])=>'<div class=u2Bill><b>¥ '+n.toLocaleString('en-US')+'</b><span>'+safe(t)+'</span><small>Source-era note · schematic</small></div>').join('')+'</div><div class=u2Coins>'+[500,100,50,10,5,1].map(n=>'<div class="u2Coin c'+n+'"><strong>'+n+'</strong><span>円</span></div>').join('')+'</div></div>';
+ const extra=g=>(g.art?'<img class=u1TableBanner loading=lazy src="'+safe(g.art)+'" alt="">':'')+grid(g.board,'Picture reference')+positions(g.positions)+(g.katakanaBoard?kanaBoard(g.katakanaBoard):'')+(g.currency?currency():'');
+ return {grid,positions,choices,extra};
+})();

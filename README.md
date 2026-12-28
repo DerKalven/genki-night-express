@@ -23,3 +23,7 @@ sentences are supplementary practice and not claimed to come from the book.
 This copy includes materials extracted from your own PDFs. It is intended for
 your private personal study. Do not publish the source scans or the extracted
 book-data files publicly. Units 4–10 retain the existing adapted content.
+
+## Source audit update — Units 1 and 2
+
+The deployed Original GENKI routes for Units 1 and 2 now use native interactive activities, not PDF page scans. See [Unit 1 coverage](UNIT1-AUDIT.md) and [Unit 2 coverage](UNIT2-AUDIT.md) for the source mapping. Local audio imports and saved study data remain supported.

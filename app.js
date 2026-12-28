@@ -22,6 +22,7 @@ grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
 function ic(k,n=20,fill=false){return k==='kana'?'<b lang=ja>あ</b>':'<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="'+(fill?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'}
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const U=typeof activeUnit==='undefined'?1:activeUnit
+const sourceCourse=U===1?unit1Course:U===2?unit2Course:null
 const canonical=U<=5, deckOrder=canonical?sourceDeck:words.map((_,i)=>i), deckCount=deckOrder.length
 const srcMeta=i=>sourceCardMeta.get(i)
 const unitKey='genki'+U+'.v1',unitTitle=course[U-1]
@@ -75,8 +76,8 @@ function card(){
  const image=({'図書館':'terminal','本':'study','新聞':'terminal','時計':'watch','財布':'wallet','傘':'umbrella','猫':'kitten','テニス':'tennis','映画':'cinema','海':'beach5','電話番号':'phone','旅行':'peak5','電話':'phone4','カフェ':'breakfast','写真':'side5','サーフィン':'surf5','お土産':'gift5','部屋':'hotel5','レストラン':'noodles'})[word]||scenesU1[i%scenesU1.length].art
  const context=examples.map(([s,t],n)=>'<button data-a="cardline:'+n+'" class="eg" aria-expanded="'+cardLines.has(n)+'"><b>'+no(n)+'</b><span><span lang="ja">'+(furigana?rubyText(s,esc):esc(s))+'</span><small>'+ (cardLines.has(n)?esc(t):ic('next',13)+' Show translation')+'</small></span></button>').join('')
  return '<div class="terminal"><div class="decktop">'+btn('home',ic('prev',18)+' UNIT '+no(U-1),'plain')+'<span>'+(v?'GENKI VOCABULARY':'FLASHCARDS')+'</span>'+btn('words',String(deckOrder.indexOf(i)+1)+' / '+deckCount,'plain','Browse all words')+bookmark(i)+'</div>'+
- '<div class="deckbody"><button class="display" data-a="flip" aria-label="'+(flip?'Hide answer':'Reveal answer')+'"><span class="cam"><img alt="" src="art/'+image+'.webp"><b>● CAM '+no(U-1)+'</b></span><span class="glass"><span class=phonetic lang="ja">'+(k!==word&&reading?esc(k):'')+'</span><strong style="--len:'+Math.max(4,Array.from(word).length)+'" lang="ja">'+esc(word)+'</strong>'+(U===1&&state.sourceRomaji?'<span class=u1Romaji>'+esc(unit1Course.vocabRomaji[deckOrder.indexOf(i)]||'')+'</span>':'')+'<span class=definition>'+(flip?esc(m):'Tap to reveal')+'</span></span></button>'+
- '<div class=terminalText><div class=decklabel><strong>'+(v?esc(v.category)+(v.additional?' · Additional':''):'In context')+'</strong><button data-a="cardkana" aria-pressed="'+reading+'">Word <i></i></button><button data-a="cardruby" aria-pressed="'+furigana+'">Furigana <i></i></button>'+(U===1?'<button data-a="sourceRomaji" aria-pressed="'+!!state.sourceRomaji+'">Romaji <i></i></button>':'')+((v&&U<=2&&v.kanji)?'<button data-a="sourceKanji" aria-pressed="'+!!state.sourceKanji+'">Kanji <i></i></button>':'')+'</div>'+
+ '<div class="deckbody"><button class="display" data-a="flip" aria-label="'+(flip?'Hide answer':'Reveal answer')+'"><span class="cam"><img alt="" src="art/'+image+'.webp"><b>● CAM '+no(U-1)+'</b></span><span class="glass"><span class=phonetic lang="ja">'+(k!==word&&reading?esc(k):'')+'</span><strong style="--len:'+Math.max(4,Array.from(word).length)+'" lang="ja">'+esc(word)+'</strong>'+(sourceCourse&&state.sourceRomaji?'<span class=u1Romaji>'+esc(sourceCourse.vocabRomaji[deckOrder.indexOf(i)]||'')+'</span>':'')+'<span class=definition>'+(flip?esc(m):'Tap to reveal')+'</span></span></button>'+
+ '<div class=terminalText><div class=decklabel><strong>'+(v?esc(v.category)+(v.additional?' · Additional':''):'In context')+'</strong><button data-a="cardkana" aria-pressed="'+reading+'">Word <i></i></button><button data-a="cardruby" aria-pressed="'+furigana+'">Furigana <i></i></button>'+(sourceCourse?'<button data-a="sourceRomaji" aria-pressed="'+!!state.sourceRomaji+'">Romaji <i></i></button>':'')+((v&&U<=2&&v.kanji)?'<button data-a="sourceKanji" aria-pressed="'+!!state.sourceKanji+'">Kanji <i></i></button>':'')+'</div>'+
  '<div class=examples>'+(flip?(context||'<div class=hiddenCard><p>Vocabulary meaning from the textbook.</p></div>'):'<div class=hiddenCard>'+ic('cards',28)+'<p>What does this word mean?</p><small>Flip the card to reveal the textbook meaning.</small></div>')+'</div></div></div>'+
  '<div class=deckbar>'+btn('prev',ic('prev',22),'deckStep','Previous word')+btn('flip',flip?'Flip card':'Reveal','deckFlip')+btn('next',ic('next',22),'deckStep','Next word')+'</div><div class=decklinks>'+btn('words','All words','plain')+btn('notebook','Notebook · '+deckHeads().length,'plain')+btn('srstart','Review · '+dueHeads().length,'plain')+'</div></div>'
 }
@@ -161,7 +162,7 @@ function fullArt(s){
  return '<figure class=film>'+art(s)+'<figcaption>'+s.where+'</figcaption></figure>'
 }
 function linesHtml(lines,english,scene,readings){
- return lines.map(([name,line,en],row)=>'<div class="lineScript '+(name==='メアリー'?'isMary':'')+'"><b lang=ja>'+esc(name)+'</b><div>'+clickableLine(scene,row,readings)+(U===1&&scene<2&&readerMode==='study'&&state.sourceRomaji?'<small class=u1Romaji>'+esc(unit1Course.dialogueRomaji[scene]?.[row]||'')+'</small>':'')+'</div><p class=english '+(english?'':'hidden')+'>'+esc(en)+'</p></div>').join('')
+ return lines.map(([name,line,en],row)=>'<div class="lineScript '+(name==='メアリー'?'isMary':'')+'"><b lang=ja>'+esc(name)+'</b><div>'+clickableLine(scene,row,readings)+(sourceCourse&&scene<2&&readerMode==='study'&&state.sourceRomaji?'<small class=u1Romaji>'+esc(sourceCourse.dialogueRomaji[scene]?.[row]||'')+'</small>':'')+'</div><p class=english '+(english?'':'hidden')+'>'+esc(en)+'</p></div>').join('')
 }
 function quickCheck(s){
  const [question,options]=selfChecks[s.i]
@@ -1255,7 +1256,7 @@ function dialoguePanel(s,g,caption){
  const mode=withAudio?readerMode:(readerMode==='listen'?'study':readerMode)
  const study=mode==='study',audio=mode==='listen',hidden=audio&&!revealed
  const controls='<div class=readModes role=group aria-label="Dialogue mode">'+[['study','Study'],['read','Reading'],...(withAudio?[['listen','Listening']]:[])].map(([key,title])=>'<button data-a="readmode:'+key+'" aria-pressed="'+(key===mode)+'">'+title+'</button>').join('')+'</div>'
- const tools=study?'<div class=readTools><button class=plain data-a="ruby" aria-pressed="'+state.furigana+'">Furigana '+(state.furigana?'on':'off')+'</button><button class=plain data-a="translations" aria-pressed="'+translated+'">'+(translated?'Hide English':'Show English')+'</button>'+(U===1&&s.i<2?'<button class=plain data-a="sourceRomaji" aria-pressed="'+!!state.sourceRomaji+'">Romaji '+(state.sourceRomaji?'on':'off')+'</button>':'')+'</div>':''
+ const tools=study?'<div class=readTools><button class=plain data-a="ruby" aria-pressed="'+state.furigana+'">Furigana '+(state.furigana?'on':'off')+'</button><button class=plain data-a="translations" aria-pressed="'+translated+'">'+(translated?'Hide English':'Show English')+'</button>'+(sourceCourse&&s.i<2?'<button class=plain data-a="sourceRomaji" aria-pressed="'+!!state.sourceRomaji+'">Romaji '+(state.sourceRomaji?'on':'off')+'</button>':'')+'</div>':''
  const clip=original?'<details class="clip cassette" '+(audio||tracksHere[bonusTrack]?'open':'')+'><summary>'+tapeIcon+' Story recording</summary>'+media(bonusTrack)+'</details>':g?dialogueAudio(s.i,audio):''
  const audioFirst=audio?clip+'<div class=listenLead><p>Listen for the main idea. Try the story check below when you’re ready.</p>'+btn('revealScript',hidden?'Reveal dialogue':'Hide dialogue','secondary')+'</div>':''
  return '<div class=fullscript><div class="bt scriptTitle"><h2>'+caption+'</h2></div>'+controls+tools+audioFirst+
@@ -1438,9 +1439,9 @@ document.addEventListener('visibilitychange',()=>{
 })
 // Native original-course activities. New progress keys prevent old page-completion
 // flags from being mistaken for completed interactive exercises.
-let sourceTab=U===1?'dialogue':'text',sourceOffset=0
-const sourceKinds=[['dialogue','Dialogues'],['vocab','Vocabulary'],...(U===1?[['grammar','Grammar']]:[]),['text','Textbook practice'],['work','Workbook'],['read','Reading & writing'],['write','Workbook writing'],...(U===1?[['prep','Katakana preview']]:[])]
-const sourceState=()=>U===1?(state.nativeStudyUnit1Audit??={answers:{},done:{},cursor:{}}):(state.nativeStudy??={answers:{},done:{},cursor:{}})
+let sourceTab=U<=2?'dialogue':'text',sourceOffset=0
+const sourceKinds=[['dialogue','Dialogues'],['vocab','Vocabulary'],...(U<=2?[['grammar','Grammar']]:[]),['text','Textbook practice'],['work','Workbook'],['read','Reading & writing'],['write','Workbook writing'],...(U===1?[['prep','Katakana preview']]:[])]
+const sourceState=()=>U===1?(state.nativeStudyUnit1Audit??={answers:{},done:{},cursor:{}}) : U===2?(state.nativeStudyUnit2Audit??={answers:{},done:{},cursor:{}}):(state.nativeStudy??={answers:{},done:{},cursor:{}})
 const pageList=()=>canonicalActivities[U]?.[sourceTab]||[]
 const sourceGroup=()=>pageList()[sourceOffset]
 const sourceKey=()=>sourceTab+'-'+sourceGroup()?.id
@@ -1449,12 +1450,12 @@ const sourceProgress=()=>{const keys=Object.entries(canonicalActivities[U]||{}).
 const sourceTabTitle=()=>sourceKinds.find(([k])=>k===sourceTab)?.[1]||'Activities'
 function sourceHomeLinks(){
  const [d,n]=sourceProgress()
- return '<section class="originalHome"><div class="bt"><h2>Original GENKI</h2><small>'+d+' / '+n+' activities completed</small></div><div class="sourceHomeGrid">'+[['sourceTab:dialogue','Dialogues','chat'],[U===1?'sourceTab:vocab':'terminal','Vocabulary · '+deckCount,'cards'],...(U===1?[['sourceTab:grammar','Grammar','book']]:[]),['sourceTab:text','Textbook','book'],['sourceTab:work','Workbook','checklist'],['sourceTab:read','Reading & writing','kana'],['sourceTab:write','Workbook writing','kana']].map(([a,t,i])=>btn(a,ic(i,20)+'<strong>'+t+'</strong>'+ic('next',15),'sourceLink')).join('')+'</div>'+btn('adaptedPractice','Night Express · Extra practice','plain')+'</section>'
+ return '<section class="originalHome"><div class="bt"><h2>Original GENKI</h2><small>'+d+' / '+n+' activities completed</small></div><div class="sourceHomeGrid">'+[['sourceTab:dialogue','Dialogues','chat'],[U<=2?'sourceTab:vocab':'terminal','Vocabulary · '+deckCount,'cards'],...(U<=2?[['sourceTab:grammar','Grammar','book']]:[]),['sourceTab:text','Textbook','book'],['sourceTab:work','Workbook','checklist'],['sourceTab:read','Reading & writing','kana'],['sourceTab:write','Workbook writing','kana']].map(([a,t,i])=>btn(a,ic(i,20)+'<strong>'+t+'</strong>'+ic('next',15),'sourceLink')).join('')+'</div>'+btn('adaptedPractice','Night Express · Extra practice','plain')+'</section>'
 }
 function sourceIndex(){
  const [d,n]=sourceProgress(),list=pageList()
  return '<section class=sourceCourse><div class=bt>'+btn('home',ic('prev',17)+' Unit','plain')+btn('adaptedPractice','Extra practice','plain')+'</div><h1>Original GENKI</h1><p>Unit '+U+' · Third edition · Interactive practice</p><div class="sourceNav">'+sourceKinds.map(([k,t])=>btn('sourceTab:'+k,t,'sourceChip '+(k===sourceTab?'selectedSource':''))).join('')+'</div><div class=bt><h2>'+sourceTabTitle()+'</h2><small>'+d+' / '+n+' activities completed</small></div>'+
- (sourceTab==='dialogue'?'<div class=sourceRows>'+['I','II','III'].slice(0,dialogueCount).map((n,i)=>btn('scene:'+i,'Dialogue '+n+' '+ic('next',18),'sourceIndexRow')).join('')+'</div>':sourceTab==='vocab'?'<div class=sourceRows>'+btn('terminal','Study '+deckCount+' vocabulary cards','sourceIndexRow')+btn('words','Browse vocabulary','sourceIndexRow')+(U===1?'<div class=u1Example><h3>Original vocabulary recordings</h3><p>K01-05 / K01-06: core vocabulary (Japanese–English / English–Japanese). K01-07 / K01-08: additional vocabulary. Import your recordings in Listen.</p>'+btn('listen','Open audio library','secondary')+'</div>':'')+'</div>':'')+
+ (sourceTab==='dialogue'?'<div class=sourceRows>'+['I','II','III'].slice(0,dialogueCount).map((n,i)=>btn('scene:'+i,'Dialogue '+n+' '+ic('next',18),'sourceIndexRow')).join('')+'</div>':sourceTab==='vocab'?'<div class=sourceRows>'+btn('terminal','Study '+deckCount+' vocabulary cards','sourceIndexRow')+btn('words','Browse vocabulary','sourceIndexRow')+(U===1?'<div class=u1Example><h3>Original vocabulary recordings</h3><p>K01-05 / K01-06: core vocabulary (Japanese–English / English–Japanese). K01-07 / K01-08: additional vocabulary. Import your recordings in Listen.</p>'+btn('listen','Open audio library','secondary')+'</div>':U===2?'<div class=u1Example><h3>Original vocabulary recordings</h3><p>K02-05 / K02-06: Japanese–English / English–Japanese. Import your recordings in Listen.</p>'+btn('listen','Open audio library','secondary')+'</div>':'')+'</div>':'')+
  '<div class=sourceRows>'+list.map((g,i)=>{const key=sourceTab+'-'+g.id,s=sourceState(),status=s.done[key]?'Completed':Object.keys(s.answers[key]||{}).length?'In progress':g.items.length+' items';return btn('sourceOpen:'+i,'<span class="sourceNum">'+String(i+1).padStart(2,'0')+'</span><span><strong>'+esc(g.name)+'</strong><small>'+status+(g.adapted?' · Adapted activity':'')+'</small></span>'+ic(s.done[key]?'check':'next',20),'sourceIndexRow')}).join('')+'</div></section>'
 }
 const natText=s=>jp(String(s||'')).replace(/\n/g,'<br>')
@@ -1467,6 +1468,7 @@ function natCompare(v,a,strict=false){
  if(a===undefined||a===null)return false
  const norm=s=>String(s).normalize('NFKC').trim().toLowerCase().replace(/[\s,，。、.!?！？・]/g,'')
  if(norm(v)===norm(a))return true
+ if(!strict&&/^\d+$/.test(String(a))&&String(v).replace(/[¥￥,，円\s]/g,'')===String(a))return true
  if(strict)return false
  if(/[ぁ-んァ-ヶ一-龯]/.test(a)){
   const ja=s=>reading(s).replace(/ー/g,'ー').replace(/へいきます/g,'にいきます').replace(/へかえります/g,'にかえります').replace(/わたしは/g,'').replace(/はいええ/g,'はい')
@@ -1475,7 +1477,7 @@ function natCompare(v,a,strict=false){
  return false
 }
 function natStatus(it,r){
- if(it.draw)return it.stroke&&U===1?(Array.from({length:9},(_,i)=>r.attempts?.[i]?.length>0).every(Boolean)?'saved':''):(r.ink?.length?'saved':'')
+ if(it.draw)return it.stroke&&U<=2?(Array.from({length:9},(_,i)=>r.attempts?.[i]?.length>0).every(Boolean)?'saved':''):(r.ink?.length?'saved':'')
  if(it.game)return r.win===true?'correct':r.guesses?.length>=2?'incorrect':''
  if(it.fields){if(!it.fields.every((_,i)=>String(r.values?.[i]||'').trim()))return '';if(!it.answers)return 'saved';if(!r.checked)return '';return it.answers.every((a,i)=>natCompare(r.values[i],a,it.strict))?'correct':'incorrect'}
  if(it.multi){if(!r.checked)return '';if(!it.answer)return 'saved';return JSON.stringify([...(r.selected||[])].sort())===JSON.stringify([...it.answer].sort())?'correct':'incorrect'}
@@ -1490,17 +1492,19 @@ function natItem(it,i,rec){
  const head='<header><span class=nativeItemNo>'+String(i+1).padStart(2,'0')+'</span><span class=nativePrompt>'+natText(it.prompt)+'</span>'+(label?'<span class="nativeStatus '+st+'">'+label+'</span>':'')+'</header>'
  const field=(key,value,placeholder,multi=false)=>'<label class=sourceField>'+(placeholder?'<span>'+esc(placeholder)+'</span>':'')+(multi?'<textarea rows=3':'<input type=text')+' data-native-input="'+i+'-'+key+'" lang=ja autocomplete=off autocorrect=off spellcheck=false '+(multi?'>'+esc(value||'')+'</textarea>':'placeholder="Type your answer" value="'+esc(value||'')+'">')+'</label>'
  let body=''
- if(it.draw){body=U===1&&it.stroke?'<div class=u1PadGroups>'+[0,1].map(g=>'<section><h4>'+(g?'Recall · six repetitions':'Trace · three repetitions')+'</h4><div class=u1Pads>'+Array.from({length:g?6:3},(_,n)=>{const k=n+(g?3:0);return '<div><canvas width=250 height=250 data-native-pad="'+i+'" data-native-attempt="'+k+'" aria-label="Practice '+esc(it.prompt)+' '+(k+1)+'"></canvas>'+btn('nativeClear:'+i+'-'+k,'Clear','plain')+'</div>'}).join('')+'</div></section>').join('')+'</div>':'<div class=nativePad><canvas width=250 height=250 data-native-pad="'+i+'" aria-label="Draw '+esc(it.prompt)+'"></canvas>'+btn('nativeClear:'+i,'Clear','secondary')+'</div>'}
+ if(it.draw){body=U<=2&&it.stroke?'<div class=u1PadGroups>'+[0,1].map(g=>'<section><h4>'+(g?'Recall · six repetitions':'Trace · three repetitions')+'</h4><div class=u1Pads>'+Array.from({length:g?6:3},(_,n)=>{const k=n+(g?3:0);return '<div><canvas width=250 height=250 data-native-pad="'+i+'" data-native-attempt="'+k+'" aria-label="Practice '+esc(it.prompt)+' '+(k+1)+'"></canvas>'+btn('nativeClear:'+i+'-'+k,'Clear','plain')+'</div>'}).join('')+'</div></section>').join('')+'</div>':'<div class=nativePad><canvas width=250 height=250 data-native-pad="'+i+'" aria-label="Draw '+esc(it.prompt)+'"></canvas>'+btn('nativeClear:'+i,'Clear','secondary')+'</div>'}
  else if(it.game){const guesses=r.guesses||[];body='<p>Guess your partner’s choice ('+guesses.length+'/2 guesses).</p><div class=nativeOptions>'+it.opts.map((o,k)=>btn('nativeGuess:'+i+'-'+k,natText(o),'nativeOption '+(guesses.includes(k)?'chosen':''))).join('')+'</div>'+(guesses.length?'<p role=status>'+esc(r.win?'はい、そうです。 Score!':guesses.length>=2?'いいえ。 No points this round.':'いいえ。 Try once more.')+'</p>':'')}
+ else if(it.pictureChoices&&U===2){body=u2Views.choices(i,it,r.value,st,btn)}
  else if(it.sceneChoices){body=u1Views.choices(i,it.opts,r.value,btn)}
  else if(it.opts){body='<div class=nativeOptions>'+it.opts.map((o,k)=>{const chosen=it.multi?(r.selected||[]).includes(k):r.value===o;return btn('nativeChoice:'+i+'-'+k,natText(o),'nativeOption '+(chosen?'chosen '+st:''))}).join('')+'</div>'+ (it.multi?btn('nativeCheck:'+i,'Check selections','secondary'):'')}
  else if(it.read){body='<div class=nativeFeedback>'+natText(it.model||'')+'</div>'+btn('nativeRead:'+i,r.checked?'Reviewed':'Mark reviewed','secondary')}
  else if(it.fields){body='<div class=nativeFields>'+it.fields.map((f,j)=>field('f'+j,r.values?.[j],f)).join('')+'</div>'+(it.answers?btn('nativeCheck:'+i,'Check answers','secondary'):'')}
  else {body=field('v',r.value,it.hint||'',it.free)+(!it.audio&&!it.free&&it.answer?btn('nativeCheck:'+i,'Check answer','secondary'):'')}
+ if(U===2&&it.nameTag){body+='<div class="u2NameTag '+esc(it.nameTag)+'" id="nameTag'+i+'">'+esc(r.value||'メアリー・ハート')+'</div>'}
  if(it.reply){body+='<div class=nativePartner>'+btn('nativeReply:'+i,r.reveal?'Hide partner response':'Ask partner','secondary')+(r.reveal?'<p>'+natText(it.reply)+'</p>':'')+'</div>'}
  if(it.model&&!it.read){body+='<details class=nativeModel><summary>Compare with a model response</summary><p>'+natText(it.model)+'</p></details>'}
  if(st==='incorrect'&&!it.game){body+='<div class=nativeFeedback role=status>Review your answer. '+(it.answer||it.answers?btn('nativeReveal:'+i,r.show?'Hide suggested answer':'Show suggested answer','plain'):'')+(r.show?'<p>'+natText(it.answers?.join(' / ')||it.answer)+'</p>':'')+'</div>'}
- return '<article class=nativeItem id="nativeItem'+i+'">'+head+(it.clock?natClock(it.clock):'')+(it.digital?u1Views.digital(it.digital):'')+(it.stroke?u1Views.stroke(it.prompt):'')+(it.kanaBoxes?u1Views.boxes(it.kanaBoxes):'')+natScene(it.scene)+(it.visual?'<div class=nativeVisual>'+natText(it.visual)+'</div>':'')+body+'</article>'
+ return '<article class=nativeItem id="nativeItem'+i+'">'+head+(it.clock?natClock(it.clock):'')+(it.digital?u1Views.digital(it.digital):'')+(it.stroke?u1Views.stroke(it.prompt):'')+(it.kanaBoxes?u1Views.boxes(it.kanaBoxes):'')+(U===2?u2Views.grid(it.pictures)+u2Views.positions(it.positions):'')+natScene(it.scene)+(it.visual?'<div class=nativeVisual>'+natText(it.visual)+'</div>':'')+body+'</article>'
 }
 function sourceSheet(){
  const g=sourceGroup();if(!g)return sourceIndex()
@@ -1509,10 +1513,10 @@ function sourceSheet(){
  const audio=g.code?'<section class=sourceAnswer><h2>Original recording · '+esc(g.code)+'</h2>'+(i>=0?media(i):'<p>Connect the matching third-edition recording in Audio settings. This track is not currently available.</p>')+(g.items.some(it=>it.audio)?'<p>Listening answers are saved for self-check. They are not graded without the official answer key.</p>':'')+'</section>':''
  const chart=g.chart?'<div class=nativeChart>'+g.chart.split('|').map(x=>'<div>'+natText(x)+'</div>').join('')+'</div>':''
  const refAudio=g.referenceCode?tracks.findIndex((t,i)=>trackCode(i)===g.referenceCode):-1;
- const extra=U===1?(u1Views.diagram(g.diagram)+(g.table?u1Views.table(g.table):'')+(g.tables||[]).map(u1Views.table).join('')+u1Views.example(g.example)+(g.digital?u1Views.digital(g.digital):'')+(g.world?u1Views.world(g.world):'')+(g.kanaBoard?u1Views.kanaBoard(g.kanaBoard):'')+(g.storyCards?u1Views.storyCards(g.storyCards):'')+(g.sceneBoard?u1Views.scenes(g.sceneBoard):'')+(g.clockBoard?'<details class=u1TableBlock><summary>Hour reference · じかん</summary><div class=u1ClockBoard>'+g.clockBoard.map(x=>'<div>'+natClock(x.time)+'<b>'+esc(x.label)+'</b></div>').join('')+'</div>'+(refAudio>=0&&canPlay(refAudio)?btn('play:'+refAudio,'Play hour reference · '+g.referenceCode,'secondary'):'<p class=nativeNotice>Import the original '+esc(g.referenceCode)+' recording in Listen to hear the hours.</p>')+'</details>':'')):'';
+ const extra=U<=2?(u1Views.diagram(g.diagram)+(g.table?u1Views.table(g.table):'')+(g.tables||[]).map(u1Views.table).join('')+u1Views.example(g.example)+(g.digital?u1Views.digital(g.digital):'')+(g.world?u1Views.world(g.world):'')+(g.kanaBoard?u1Views.kanaBoard(g.kanaBoard):'')+(g.storyCards?u1Views.storyCards(g.storyCards):'')+(g.sceneBoard?u1Views.scenes(g.sceneBoard):'')+(g.clockBoard?'<details class=u1TableBlock><summary>Hour reference · じかん</summary><div class=u1ClockBoard>'+g.clockBoard.map(x=>'<div>'+natClock(x.time)+'<b>'+esc(x.label)+'</b></div>').join('')+'</div>'+(refAudio>=0&&canPlay(refAudio)?btn('play:'+refAudio,'Play hour reference · '+g.referenceCode,'secondary'):'<p class=nativeNotice>Import the original '+esc(g.referenceCode)+' recording in Listen to hear the hours.</p>')+'</details>':'')):'';
  
  return '<section class=sourceCourse><div class=bt>'+btn('sourceBack',ic('prev',17)+' '+sourceTabTitle(),'plain')+'<small>'+complete+' / '+g.items.length+' answered</small></div><h1>'+esc(g.name)+'</h1><p class=nativeInstruction>'+esc(g.note||'')+'</p>'+(g.adapted?'<p class=nativeNotice>Adapted exercise · same learning objective; original items not fully verified.</p>':'')+
- '<div class=sourcePager>'+btn('sourcePrevious',ic('prev',20),'secondary','Previous activity').replace('<button ','<button '+(sourceOffset===0?'disabled ':''))+'<small>Activity '+(sourceOffset+1)+' of '+pageList().length+'</small>'+btn('sourceNext',ic('next',20),'secondary','Next activity').replace('<button ','<button '+(sourceOffset===pageList().length-1?'disabled ':''))+'</div>'+extra+chart+natScene(g.scene)+audio+'<div class=nativeItems>'+g.items.map((it,i)=>natItem(it,i,rec)).join('')+'</div><div class=sourceBottom>'+btn('sourceDone',done?'Mark incomplete':'Mark complete',done?'secondary':'primary')+btn(sourceOffset===pageList().length-1?'sourceBack':'sourceNext',sourceOffset===pageList().length-1?'Back to activities':'Next activity '+ic('next',16),'secondary')+'</div></section>'
+ '<div class=sourcePager>'+btn('sourcePrevious',ic('prev',20),'secondary','Previous activity').replace('<button ','<button '+(sourceOffset===0?'disabled ':''))+'<small>Activity '+(sourceOffset+1)+' of '+pageList().length+'</small>'+btn('sourceNext',ic('next',20),'secondary','Next activity').replace('<button ','<button '+(sourceOffset===pageList().length-1?'disabled ':''))+'</div>'+extra+(U===2?u2Views.extra(g):'')+chart+natScene(g.scene)+audio+'<div class=nativeItems>'+g.items.map((it,i)=>natItem(it,i,rec)).join('')+'</div><div class=sourceBottom>'+btn('sourceDone',done?'Mark incomplete':'Mark complete',done?'secondary':'primary')+btn(sourceOffset===pageList().length-1?'sourceBack':'sourceNext',sourceOffset===pageList().length-1?'Back to activities':'Next activity '+ic('next',16),'secondary')+'</div></section>'
 }
 function sourceAction(a,v,n){
  if(!canonical)return false
@@ -1529,7 +1533,7 @@ function sourceAction(a,v,n){
   save();const y=window.scrollY;render();window.scrollTo(0,y);return true
  }
  switch(a){
- case 'originalStart':sourceTab=U===1?'dialogue':'text';go('sourceIndex');return true
+ case 'originalStart':sourceTab=U<=2?'dialogue':'text';go('sourceIndex');return true
  case 'sourceTab':if(!sourceKinds.some(([k])=>k===v))return true;sourceTab=v;sourceOffset=0;go('sourceIndex');return true
  case 'sourceBack':go('sourceIndex');return true
  case 'sourceOpen':case 'sourceNext':case 'sourcePrevious':{
@@ -1546,7 +1550,7 @@ document.addEventListener('input',e=>{
  if(screen!=='sourceSheet'||!e.target.dataset.nativeInput)return
  const [i,k]=e.target.dataset.nativeInput.split('-'),r=getRec()[i]??={}
  if(k==='v')r.value=e.target.value;else{r.values??={};r.values[k.slice(1)]=e.target.value}
- r.checked=false;save()
+ r.checked=false;save();if(U===2&&sourceGroup()?.items[i]?.nameTag){const tag=document.querySelector('#nameTag'+i);if(tag)tag.textContent=r.value||'メアリー・ハート'}
 })
 document.addEventListener('keydown',e=>{
  if(screen==='sourceSheet'&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&e.target.dataset.nativeInput&&e.target.tagName==='INPUT'){const i=Number(e.target.dataset.nativeInput.split('-')[0]);if(sourceGroup()?.items[i]?.answer||sourceGroup()?.items[i]?.answers){e.preventDefault();sourceAction('nativeCheck',String(i),i)}}
