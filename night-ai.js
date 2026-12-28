@@ -29,7 +29,9 @@ const nightAI=(()=>{
   }catch(e){if(e.name==='AbortError')throw Error('Gemini took too long. Try again.');if(e instanceof TypeError)throw Error('Cannot connect to your Worker. Check internet, URL and deployment.');throw e}
   finally{clearTimeout(timer);busy=false}
  }
- const openCheck=it=>!!it&&!it.draw&&!it.read&&!it.game&&!it.opts&&!it.audio&&!!(it.free||it.fields&&!it.answers||!it.answer&&!it.answers);
+ // Eligibility follows the worksheet's input format, not whether it has an answer key.
+ // Unkeyed listening items cannot be evaluated without the original recording.
+ const openCheck=it=>!!it&&!it.draw&&!it.read&&!it.game&&!it.opts&&!it.pictureChoices&&!it.sceneChoices&&(!it.audio||it.answer!=null||Array.isArray(it.answers));
  const roles={
  tintro:['Classmate','Listen to the learner’s introduction and ask brief follow-up questions about name, nationality, school year and age.','こんにちは。'],
  t1iiiD:['Classmate','Answer questions about a fictional school and major.','こんにちは。'],
@@ -62,8 +64,9 @@ const nightAI=(()=>{
  function context(g,it,rol){
   const ref={},cue={};
   for(const k of ['example','chart','table','tables','scene','board','positions','diagram','world','clockBoard'])if(g[k])ref[k]=g[k];
-  for(const k of ['clock','digital','visual','scene','positions','pictures','fields','hint','ask','reply'])if(it[k])cue[k]=it[k];
-  return {title:g.name,prompt:String(it.prompt||g.name),instructions:g.note||'',sourceContext:JSON.stringify({cue,reference:ref}).slice(0,3000),expected:JSON.stringify({answer:it.answer,answers:it.answers,alternatives:it.alts,model:it.model,partnerReply:it.reply}).slice(0,900),role:rol?.title||'',objective:rol?.objective||''};
+  for(const k of ['clock','digital','visual','scene','positions','pictures','fields','hint','help','ask','reply'])if(it[k])cue[k]=it[k];
+  const gradeNote=rol?'':' Assess only this individual worksheet item, not the entire activity. Use the reference answer when provided; accept natural equivalent responses unless the item requires exact spelling, script or format. Do not require extra sentences from other numbered items. For labeled fields, identify any missing required responses.'+(it.strict||it.exact?' This item requires the specified spelling, script or format.':'')+(it.free&&!it.answers?' The model response is an example, not a mandatory answer; do not judge personal facts.':'')+(it.audio?' Assess only against the provided reference answer; you cannot hear the recording.':'');
+  return {title:g.name,prompt:String(it.prompt||g.name),instructions:(g.note||'').slice(0,480)+gradeNote,sourceContext:JSON.stringify({cue,reference:ref}).slice(0,3000),expected:JSON.stringify({answer:it.answer,answers:it.answers,alternatives:it.alts,model:it.model,partnerReply:it.reply,strict:!!it.strict,exact:!!it.exact,free:!!it.free}).slice(0,900),role:rol?.title||'',objective:rol?.objective||''};
  }
  function feedback(r){
   if(!r||r.verdict==='not_applicable')return '';
@@ -72,7 +75,7 @@ const nightAI=(()=>{
  }
  function buttons(g,it,i,r,btn){
   const grade=openCheck(it),partner=role(g,it);if(!grade&&!partner)return '';
-  const current=answer(it,r);return '<div class=aiItemTools>'+(grade?btn('aiGrade:'+i,'AI check · 先生','aiButton'):'')+(partner?btn('aiRole:'+i,'Practise with AI · 会話','aiButton aiPartnerButton'):'')+'</div>'+(grade&&r.aiGrade?.answer===current?feedback(r.aiGrade.result):'');
+  const current=answer(it,r);return '<div class=aiItemTools>'+(grade?btn('aiGrade:'+i,'AI check · 先生','aiButton'):'')+(partner?btn('aiRole:'+i,'Practise with AI · 会話','aiButton aiPartnerButton'):'')+'</div>'+(grade&&r.aiGrade?.answer===current?'<div data-ai-grade-result>'+feedback(r.aiGrade.result)+'</div>':'');
  }
  function settingsMarkup(btn,notice=''){
   return '<div class=aiConnection><p>Connect your private Cloudflare Worker. Your Gemini API key stays in Cloudflare, never in this app.</p><label class=sourceField><span>Worker URL</span><input id=aiWorkerURL type=url autocomplete=off placeholder="https://genki-night-express-ai.example.workers.dev" value="'+safe(endpoint)+'"></label><label class=sourceField><span>Night Express access token (not the Gemini API key)</span><input id=aiAccessToken type=password autocomplete=off placeholder="'+(token?'Token saved for this tab':'Your separate private access token')+'"></label><div class=aiNotice>'+html(notice||(config().connected?'Connection details saved for this tab. Test to verify.':'Not connected. Regular exercises work without AI.'))+'</div><div class=aiItemTools>'+btn('aiConnect','Save & test connection','primary')+btn('aiForget','Disconnect','secondary')+'</div><small>Only the selected exercise and responses are sent to Gemini. The free tier may use submitted content to improve Google products. Use fictional names and phone numbers. AI requires internet.</small></div>';

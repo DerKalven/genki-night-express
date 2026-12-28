@@ -1552,7 +1552,7 @@ document.addEventListener('input',e=>{
  if(screen!=='sourceSheet'||!e.target.dataset.nativeInput)return
  const [i,k]=e.target.dataset.nativeInput.split('-'),r=getRec()[i]??={}
  if(k==='v')r.value=e.target.value;else{r.values??={};r.values[k.slice(1)]=e.target.value}
- r.checked=false;save();if(U===2&&sourceGroup()?.items[i]?.nameTag){const tag=document.querySelector('#nameTag'+i);if(tag)tag.textContent=r.value||'メアリー・ハート'}
+ r.checked=false;if(r.aiGrade){const item=sourceGroup()?.items[i],result=document.querySelector('#nativeItem'+i+' [data-ai-grade-result]');if(item&&result)result.hidden=r.aiGrade.answer!==nightAI.answer(item,r)}save();if(U===2&&sourceGroup()?.items[i]?.nameTag){const tag=document.querySelector('#nameTag'+i);if(tag)tag.textContent=r.value||'メアリー・ハート'}
 })
 document.addEventListener('keydown',e=>{
  if(screen==='sourceSheet'&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&e.target.dataset.nativeInput&&e.target.tagName==='INPUT'){const i=Number(e.target.dataset.nativeInput.split('-')[0]);if(sourceGroup()?.items[i]?.answer||sourceGroup()?.items[i]?.answers){e.preventDefault();sourceAction('nativeCheck',String(i),i)}}
